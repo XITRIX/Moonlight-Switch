@@ -277,6 +277,7 @@ void StreamingView::onFocusGained() {
     Box::onFocusGained();
 
     MoonlightInputManager::instance().setInputEnabled(true);
+    MoonlightInputManager::instance().setRumbleEnabled(windowFocused && !terminated);
 
     if (!blocked) {
         blocked = true;
@@ -306,6 +307,7 @@ void StreamingView::onFocusLost() {
     Box::onFocusLost();
 
     MoonlightInputManager::instance().setInputEnabled(false);
+    MoonlightInputManager::instance().setRumbleEnabled(false);
     MoonlightInputManager::instance().dropInput();
 
     if (blocked) {
@@ -335,6 +337,7 @@ void StreamingView::onWindowFocusChanged(bool focused) {
         // before the graphics service goes away underneath the session.
         MoonlightInputManager::instance().dropInput();
     }
+    MoonlightInputManager::instance().setRumbleEnabled(focused && this->focused && !terminated);
 
     session->set_suspended(!focused);
 }
@@ -583,11 +586,8 @@ void StreamingView::terminate(bool terminateApp) {
         return;
     terminated = true;
 
+    MoonlightInputManager::instance().setRumbleEnabled(false);
     session->stop(terminateApp);
-
-    int controllersCount = Application::getPlatform()->getInputManager()->getControllersConnectedCount();
-    for (int i = 0; i < controllersCount; i++)
-        Application::getPlatform()->getInputManager()->sendRumble(i, 0, 0);
 
     bool hasOverlays =
         Application::getActivitiesStack().back() != this->getParentActivity();
