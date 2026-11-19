@@ -214,6 +214,8 @@
         "oversize_keyframes": "Die Keyframes des Hosts sind zu groß für den Decoder. Senke die Bitrate.",
         "show_logs": "Protokolle anzeigen",
         "terminate": "Programm beenden",
+        "type_text": "Text auf dem Host eingeben",
+        "type_text_header": "Text, der an den Host gesendet wird",
         "volume": "Lautstärke"
     },
     "tabs": {

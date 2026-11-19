@@ -214,6 +214,8 @@
         "oversize_keyframes": "Os quadros-chave do host são grandes demais para o decodificador. Reduza a taxa de bits.",
         "show_logs": "Mostrar logs",
         "terminate": "Encerrar aplicativo",
+        "type_text": "Digitar texto no host",
+        "type_text_header": "Texto para enviar ao host",
         "volume": "Volume"
     },
     "tabs": {

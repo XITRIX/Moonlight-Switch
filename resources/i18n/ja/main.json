@@ -214,6 +214,8 @@
         "oversize_keyframes": "ホストのキーフレームがデコーダーには大きすぎます。ビットレートを下げてください。",
         "show_logs": "ログを表示する",
         "terminate": "アプリを終了します",
+        "type_text": "ホストに文字を入力",
+        "type_text_header": "ホストに送信するテキスト",
         "volume": "音量"
     },
     "tabs": {
