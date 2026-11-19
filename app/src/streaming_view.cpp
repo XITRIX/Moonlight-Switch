@@ -109,7 +109,8 @@ StreamingView::StreamingView(const Host& host, const AppInfo& app) : host(host),
     keyboardHolder->setAlignItems(AlignItems::STRETCH);
     addView(keyboardHolder);
 
-    session = new MoonlightSession(host.preferred_address(), app.app_id);
+    session = new MoonlightSession(host.preferred_address(), app.app_id,
+                                   Settings::instance().app_options(host, app.app_id));
 
 #ifdef PLATFORM_TVOS
         updatePreferredDisplayMode(true);
@@ -519,8 +520,7 @@ void StreamingView::updateClocks() {
 #endif
 
 void StreamingView::updateBitrateAdapter() {
-    if (!Settings::instance().bitrate_auto() ||
-        !Settings::instance().bitrate_adaptive())
+    if (!session->bitrate_auto() || !Settings::instance().bitrate_adaptive())
         return;
 
     if (!session->is_active()) {

@@ -1,5 +1,8 @@
 #include "Settings.hpp"
 #include "BoxArtManager.hpp"
+#ifdef __SWITCH2__
+#include "Switch2VideoDecoder.hpp"
+#endif
 #include <jansson.h>
 #include <algorithm>
 #include <cstring>
@@ -66,7 +69,20 @@ ButtonOverrideType system_button_type(json_int_t value)
 }
 }
 
-std::string getVideoCodecName(VideoCodec codec) {
+#ifdef __SWITCH2__
+int getVideoCodecFormats(VideoCodec codec) {
+    switch (codec) {
+    case H265:
+        return VIDEO_FORMAT_MASK_H265;
+    case AV1:
+        return VIDEO_FORMAT_MASK_AV1;
+    default:
+        return VIDEO_FORMAT_MASK_H264;
+    }
+}
+#endif
+
+static std::string videoCodecBaseName(VideoCodec codec) {
     switch (codec) {
         case H264:
             return "settings/h264"_i18n;
@@ -76,6 +92,26 @@ std::string getVideoCodecName(VideoCodec codec) {
             return "settings/av1"_i18n;
         default:
             return "settings/h264"_i18n;
+    }
+}
+
+std::string getVideoCodecName(VideoCodec codec) {
+    std::string name = videoCodecBaseName(codec);
+#ifdef __SWITCH2__
+    if (!(getVideoCodecFormats(codec) & Switch2VideoDecoder::hardwareFormats()))
+        name += " (software)";
+#endif
+    return name;
+}
+
+std::string getResolutionName(int resolution) {
+    switch (resolution) {
+        case -1:
+            return "settings/resolution_native"_i18n;
+        case 2160:
+            return "2160p (4K)";
+        default:
+            return std::to_string(resolution) + "p";
     }
 }
 
@@ -167,6 +203,28 @@ bool Settings::has_any_favorite() {
     });
 }
 
+AppStreamOptions Settings::app_options(const Host& host, int app_id) const {
+    if (const Host* existing = find_host(m_hosts, host)) {
+        auto it = existing->app_options.find(app_id);
+        if (it != existing->app_options.end())
+            return it->second;
+    }
+    return {};
+}
+
+void Settings::set_app_options(const Host& host, int app_id, const AppStreamOptions& options) {
+    Host* existing = find_host(m_hosts, host);
+    if (!existing)
+        return;
+
+    auto& stored = existing->app_options;
+    if (options.empty())
+        stored.erase(app_id);
+    else if (stored.count(app_id) || stored.size() < max_app_options)
+        stored[app_id] = options;
+    save();
+}
+
 void Settings::set_mouse_speed_multiplier(int mouse_speed_multiplier)
 {
     m_mouse_speed_multiplier = std::clamp(mouse_speed_multiplier, 0, 100);
@@ -182,6 +240,46 @@ void Settings::set_mouse_scroll_multiplier(int percent)
 #ifdef __SWITCH2__
     auto* input = static_cast<brls::SwitchInputManager*>(Application::getPlatform()->getInputManager());
     input->setMouseScrollSensitivity(get_mouse_scroll_multiplier());
+#endif
+}
+
+std::vector<int> Settings::resolutions() {
+    return {
+        -1, 360, 480, 540, 720, 1080,
+#if !defined(__PSV__)
+        1440,
+#endif
+#ifdef __SWITCH2__
+        2160,
+#endif
+    };
+}
+
+std::vector<int> Settings::fps_values() {
+#if defined(__PSV__)
+    return {24, 30, 40, 50, 60};
+#else
+    return {30, 40, 60, 120};
+#endif
+}
+
+std::vector<VideoCodec> Settings::video_codecs() {
+#ifdef __SWITCH2__
+    // Offer the codecs the decoder takes, in hardware or through FFmpeg.
+    std::vector<VideoCodec> codecs;
+    for (VideoCodec candidate : {H264, H265, AV1}) {
+        if (getVideoCodecFormats(candidate) & (Switch2VideoDecoder::hardwareFormats() |
+                                               Switch2VideoDecoder::softwareFormats()))
+            codecs.push_back(candidate);
+    }
+    return codecs;
+#else
+    return {
+        H264,
+#if !defined(__PSV__)
+        H265,
+#endif
+    };
 #endif
 }
 
@@ -322,6 +420,32 @@ void Settings::load() {
                                         host.favorites.push_back(app);
                                     }
                                 }
+                            }
+                        }
+
+                        if (json_t* options = json_object_get(json, "app_options")) {
+                            size_t index;
+                            json_t* entry;
+                            json_array_foreach(options, index, entry) {
+                                json_t* id = json_object_get(entry, "id");
+                                if (!json_is_integer(id))
+                                    continue;
+
+                                auto value = [entry](const char* key) -> std::optional<int> {
+                                    json_t* item = json_object_get(entry, key);
+                                    if (!json_is_integer(item))
+                                        return std::nullopt;
+                                    return (int)json_integer_value(item);
+                                };
+
+                                AppStreamOptions app;
+                                app.resolution = value("resolution");
+                                app.fps = value("fps");
+                                app.bitrate = value("bitrate");
+                                if (auto codec = value("codec"))
+                                    app.codec = (VideoCodec)*codec;
+                                if (!app.empty())
+                                    host.app_options[(int)json_integer_value(id)] = app;
                             }
                         }
                         
@@ -734,6 +858,24 @@ void Settings::save()
                             }
                         }
                         json_object_set_new(json, "favorites", apps);
+                    }
+                    if (json_t* options = json_array())
+                    {
+                        for (const auto& [id, app] : host.app_options)
+                        {
+                            json_t* entry = json_object();
+                            json_object_set_new(entry, "id", json_integer(id));
+                            if (app.resolution)
+                                json_object_set_new(entry, "resolution", json_integer(*app.resolution));
+                            if (app.fps)
+                                json_object_set_new(entry, "fps", json_integer(*app.fps));
+                            if (app.bitrate)
+                                json_object_set_new(entry, "bitrate", json_integer(*app.bitrate));
+                            if (app.codec)
+                                json_object_set_new(entry, "codec", json_integer(*app.codec));
+                            json_array_append_new(options, entry);
+                        }
+                        json_object_set_new(json, "app_options", options);
                     }
                     json_array_append_new(hosts, json);
                 }
