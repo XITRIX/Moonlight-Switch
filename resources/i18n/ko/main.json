@@ -182,6 +182,7 @@
         "stream_stats": "스트림 통계",
         "stream_stats_compact": "간단히",
         "stream_stats_detailed": "자세히",
+        "touch_as_mouse": "터치로 마우스 포인터 이동",
         "upscaling": "저해상도 업스케일링",
         "rcas_sharpening": "RCAS 선명화",
         "rumble_force": "진동 강도",

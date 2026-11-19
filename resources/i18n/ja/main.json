@@ -182,6 +182,7 @@
         "stream_stats": "ストリーム統計",
         "stream_stats_compact": "簡易",
         "stream_stats_detailed": "詳細",
+        "touch_as_mouse": "タッチでマウスポインターを移動",
         "upscaling": "低解像度をアップスケール",
         "rcas_sharpening": "RCAS シャープ化",
         "rumble_force": "Rumble force",
