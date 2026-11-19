@@ -227,6 +227,8 @@
         "mouse_speed": "Mausbeschleunigung",
         "options": "Einstellungen",
         "oversize_keyframes": "Die Keyframes des Hosts sind zu groß für den Decoder. Senke die Bitrate.",
+        "reconnected": "Wieder mit dem PC verbunden",
+        "reconnecting": "Die Verbindung zum PC wurde unterbrochen. Verbinde erneut…",
         "show_logs": "Protokolle anzeigen",
         "terminate": "Programm beenden",
         "volume": "Lautstärke"

@@ -227,6 +227,8 @@
         "mouse_speed": "Accelerazione Mouse",
         "options": "Opzioni",
         "oversize_keyframes": "I fotogrammi chiave dell'host sono troppo grandi per il decoder. Riduci il bitrate.",
+        "reconnected": "Riconnesso al PC",
+        "reconnecting": "La connessione al PC si è interrotta. Riconnessione…",
         "show_logs": "Mostra log",
         "terminate": "Termina app",
         "volume": "Volume"

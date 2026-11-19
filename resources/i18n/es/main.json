@@ -227,6 +227,8 @@
         "mouse_speed": "Aceleración del ratón",
         "options": "Ajustes",
         "oversize_keyframes": "Los fotogramas clave del host son demasiado grandes para el decodificador. Baja la tasa de bits.",
+        "reconnected": "Reconectado al PC",
+        "reconnecting": "Se perdió la conexión con el PC. Reconectando…",
         "show_logs": "Mostrar logs",
         "terminate": "Cerrar aplicación",
         "volume": "Volumen"

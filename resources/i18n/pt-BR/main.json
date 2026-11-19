@@ -227,6 +227,8 @@
         "mouse_speed": "Aceleração do mouse",
         "options": "Opções",
         "oversize_keyframes": "Os quadros-chave do host são grandes demais para o decodificador. Reduza a taxa de bits.",
+        "reconnected": "Reconectado ao PC",
+        "reconnecting": "A conexão com o PC foi perdida. Reconectando…",
         "show_logs": "Mostrar logs",
         "terminate": "Encerrar aplicativo",
         "volume": "Volume"
