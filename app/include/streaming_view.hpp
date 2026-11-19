@@ -45,6 +45,7 @@ class StreamingView : public brls::Box {
     bool blocked = false;
     bool terminated = false;
     bool disconnectComboHeld = false;
+    bool terminationReported = false;
     bool tempInputLock = false;
     brls::Event<brls::KeyState>::Subscription keysSubscription;
     int touchScrollCounter = 0;
@@ -55,6 +56,7 @@ class StreamingView : public brls::Box {
     bool windowFocused = true;
 
     void onWindowFocusChanged(bool focused);
+    void reportTermination();
 
     std::string buildStatsText();
     std::string buildCompactStatsText();
