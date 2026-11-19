@@ -85,6 +85,21 @@ int codecFormats(VideoCodec codec) {
         return VIDEO_FORMAT_MASK_H264;
     }
 }
+
+// The console's own screen runs at 120 Hz. A TV reports what it switched to
+// after the 120 Hz request made for 120 FPS streams up to 1440p.
+bool displayRunsAt120Hz() {
+    if (appletGetOperationMode() == AppletOperationMode_Handheld)
+        return true;
+
+    Vi2Display* display = nullptr;
+    u32 hz = 0;
+    bool vrr = false;
+    if (R_FAILED(nwindowGetVi2Display(nwindowGetDefault(), &display)) || !display ||
+        R_FAILED(vi2QueryDisplayRefreshRate(display, &hz, &vrr)))
+        return true;
+    return hz == 120;
+}
 #endif
 }
 
@@ -361,10 +376,12 @@ SettingsTab::SettingsTab() {
         fps->setFocusable(!at2160p);
         fps->title->setTextColor(
             theme[at2160p ? "brls/text_disabled" : "brls/text"]);
+        updateFpsHint();
     };
     limitFpsAt2160p();
     resolution->getEvent()->subscribe(
         [limitFpsAt2160p](int) { limitFpsAt2160p(); });
+    fps->getEvent()->subscribe([this](int) { updateFpsHint(); });
 #endif
 
     std::vector<std::string> decoders = {"settings/zero_threads"_i18n, "2", "3",
@@ -969,5 +986,17 @@ void SettingsTab::updateHwDecoding(VideoCodec selectedCodec) {
     const bool hardware = codecFormats(selectedCodec) & Switch2VideoDecoder::hardwareFormats();
     hwDecoding->setOn(hardware);
     hwDecoding->setEnabled(false);
+}
+
+void SettingsTab::updateFpsHint() {
+    std::string hint;
+    if (Settings::instance().resolution() == 2160)
+        hint = "settings/fps_fixed_for_4k"_i18n;
+    else if (Settings::instance().fps() > 60 && !displayRunsAt120Hz())
+        hint = "settings/fps_needs_120hz"_i18n;
+
+    fpsHint->setText(hint);
+    fpsHint->setVisibility(hint.empty() ? brls::Visibility::GONE
+                                        : brls::Visibility::VISIBLE);
 }
 #endif
