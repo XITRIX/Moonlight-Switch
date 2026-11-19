@@ -70,11 +70,12 @@ class MoonlightInputManager : public Singleton<MoonlightInputManager> {
   public:
     MoonlightInputManager();
     void dropInput();
-    void resetControllerState() { resetControllers = true; }
+    void resetControllerState();
     void handleInput(bool ignoreTouch = false);
     void sendMouseScroll(brls::Point scroll);
     void handleRumble(unsigned short controller, unsigned short lowFreqMotor, unsigned short highFreqMotor);
     void handleRumbleTriggers(unsigned short controller, unsigned short lowFreqMotor, unsigned short highFreqMotor);
+    void setMotionEventState(uint16_t controller, uint8_t motionType, uint16_t reportRateHz);
     void updateTouchScreenPanDelta(brls::PanGestureStatus panStatus);
     void reloadButtonMappingLayout();
     void setInputEnabled(bool enabled);
@@ -92,6 +93,8 @@ class MoonlightInputManager : public Singleton<MoonlightInputManager> {
     std::mutex rumbleMutex;
     RumbleValues rumbleCache[GAMEPADS_MAX];
     bool rumbleEnabled = true;
+    std::atomic<uint16_t> motionRates[GAMEPADS_MAX][2] = {};
+    std::chrono::steady_clock::time_point nextMotion[GAMEPADS_MAX][2] = {};
     GamepadState lastGamepadStates[GAMEPADS_MAX];
     ComboHold comboHolds[GAMEPADS_MAX][3];
     uint32_t heldWhileDisabled[GAMEPADS_MAX] = {};
@@ -119,6 +122,7 @@ class MoonlightInputManager : public Singleton<MoonlightInputManager> {
     static short glfwKeyToVKKey(brls::BrlsKeyboardScancode key);
     void sendRelativeMouseMove(brls::Point offset);
     void handleDesktopMouseScroll(brls::Point scroll);
+    bool motionDue(int controller, uint8_t motionType);
 
     GamepadState getControllerState(int controllerNum, bool specialKey);
     void holdBackLocalCombos(int controllerNum, brls::ControllerState& controller);
