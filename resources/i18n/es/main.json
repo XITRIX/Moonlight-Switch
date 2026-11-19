@@ -119,6 +119,7 @@
         "title": "Modo de entrada ratón"
     },
     "settings": {
+        "appearance": "Apariencia",
         "audio_backend": "Audio driver",
         "av1": "AV1 (Experimental)",
         "buttons": {
@@ -182,6 +183,11 @@
         "stream_stats": "Estadísticas de la transmisión",
         "stream_stats_compact": "Compactas",
         "stream_stats_detailed": "Detalladas",
+        "theme": "Tema",
+        "theme_dark": "Oscuro",
+        "theme_light": "Claro",
+        "theme_restart": "El tema cambia la próxima vez que se inicie Moonlight",
+        "theme_system": "Sistema",
         "upscaling": "Reescalar resoluciones bajas",
         "rcas_sharpening": "Nitidez RCAS",
         "rumble_force": "Rumble force",

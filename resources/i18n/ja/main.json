@@ -119,6 +119,7 @@
         "title": "マウス入力モード"
     },
     "settings": {
+        "appearance": "外観",
         "audio_backend": "Audio driver",
         "av1": "AV1 (実験的)",
         "buttons": {
@@ -182,6 +183,11 @@
         "stream_stats": "ストリーム統計",
         "stream_stats_compact": "簡易",
         "stream_stats_detailed": "詳細",
+        "theme": "テーマ",
+        "theme_dark": "ダーク",
+        "theme_light": "ライト",
+        "theme_restart": "テーマは次回 Moonlight の起動時に変わります",
+        "theme_system": "システム",
         "upscaling": "低解像度をアップスケール",
         "rcas_sharpening": "RCAS シャープ化",
         "rumble_force": "Rumble force",

@@ -415,6 +415,14 @@ void Settings::load() {
                 }
             }
 
+            if (json_t* theme = json_object_get(settings, "theme")) {
+                if (json_typeof(theme) == JSON_INTEGER) {
+                    const json_int_t value = json_integer_value(theme);
+                    if (value >= 0 && value <= (int)ThemePreference::LIGHT)
+                        m_theme = (ThemePreference)value;
+                }
+            }
+
             if (json_t* swap_ui_keys = json_object_get(settings, "swap_ui_keys")) {
                 m_swap_ui_keys = json_typeof(swap_ui_keys) == JSON_TRUE;
             }
@@ -712,6 +720,7 @@ void Settings::save()
             json_object_set_new(settings, "stream_stats", json_integer((int)m_stream_stats_mode));
             json_object_set_new(settings, "power_profile", json_integer((int)m_power_profile));
             json_object_set_new(settings, "swap_ui_keys", m_swap_ui_keys ? json_true() : json_false());
+            json_object_set_new(settings, "theme", json_integer((int)m_theme));
             json_object_set_new(settings, "swap_joycon_stick_to_dpad", m_swap_joycon_stick_to_dpad ? json_true() : json_false());
             json_object_set_new(settings, "touchscreen_mouse_mode", m_touchscreen_mouse_mode ? json_true() : json_false());
             json_object_set_new(settings, "swap_mouse_keys", m_swap_mouse_keys ? json_true() : json_false());
