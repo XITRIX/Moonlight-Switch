@@ -152,7 +152,7 @@ class Settings : public Singleton<Settings> {
     void set_bitrate_adaptive(bool bitrate_adaptive) { m_bitrate_adaptive = bitrate_adaptive; }
 
     static int max_bitrate();
-    static int default_bitrate(int width, int height, int fps);
+    static int default_bitrate(int width, int height, int fps, VideoCodec codec);
 
     [[nodiscard]] bool request_hdr() const { 
 #ifdef SUPPORT_HDR

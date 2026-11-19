@@ -384,6 +384,7 @@ SettingsTab::SettingsTab() {
 #ifdef __SWITCH2__
             updateHwDecoding(supportedCodecs[selected]);
 #endif
+            updateBitrateHeader();
         });
 
     requestHdr->init("settings/request_hdr"_i18n, Settings::instance().request_hdr(),
@@ -873,7 +874,8 @@ void SettingsTab::willAppear(bool resetState)
 int SettingsTab::autoBitrate() {
     int width, height;
     MoonlightSession::stream_resolution(&width, &height);
-    return Settings::default_bitrate(width, height, Settings::instance().fps());
+    return Settings::default_bitrate(width, height, Settings::instance().fps(),
+                                     Settings::instance().video_codec());
 }
 
 void SettingsTab::updateBitrateHeader() {
