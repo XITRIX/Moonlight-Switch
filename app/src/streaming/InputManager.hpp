@@ -12,6 +12,7 @@
 #include <borealis.hpp>
 #include <atomic>
 #include <chrono>
+#include <mutex>
 #include <optional>
 
 // Moonlight ready gamepad
@@ -59,10 +60,10 @@ class ComboHold {
 };
 
 struct RumbleValues {
-    unsigned short lowFreqMotor;
-    unsigned short highFreqMotor;
-    uint16_t leftTriggerMotor;
-    uint16_t rightTriggerMotor;
+    unsigned short lowFreqMotor = 0;
+    unsigned short highFreqMotor = 0;
+    uint16_t leftTriggerMotor = 0;
+    uint16_t rightTriggerMotor = 0;
 };
 
 class MoonlightInputManager : public Singleton<MoonlightInputManager> {
@@ -77,6 +78,7 @@ class MoonlightInputManager : public Singleton<MoonlightInputManager> {
     void updateTouchScreenPanDelta(brls::PanGestureStatus panStatus);
     void reloadButtonMappingLayout();
     void setInputEnabled(bool enabled);
+    void setRumbleEnabled(bool enabled);
     static void leftMouseClick();
     static void rightMouseClick();
 
@@ -87,7 +89,9 @@ class MoonlightInputManager : public Singleton<MoonlightInputManager> {
         Vertical,
     };
 
+    std::mutex rumbleMutex;
     RumbleValues rumbleCache[GAMEPADS_MAX];
+    bool rumbleEnabled = true;
     GamepadState lastGamepadStates[GAMEPADS_MAX];
     ComboHold comboHolds[GAMEPADS_MAX][3];
     uint32_t heldWhileDisabled[GAMEPADS_MAX] = {};

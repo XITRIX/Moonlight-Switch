@@ -26,7 +26,7 @@ constexpr uint32_t SUPPORTED_BUTTONS =
     RIGHT_FLAG | LB_FLAG | RB_FLAG | PLAY_FLAG | BACK_FLAG | LS_CLK_FLAG |
     RS_CLK_FLAG | SPECIAL_FLAG;
 constexpr uint16_t CONTROLLER_CAPABILITIES =
-    LI_CCAP_RUMBLE | LI_CCAP_ACCEL | LI_CCAP_GYRO;
+    LI_CCAP_RUMBLE | LI_CCAP_TRIGGER_RUMBLE | LI_CCAP_ACCEL | LI_CCAP_GYRO;
 
 float applyStickScrollDeadzone(float axis, float configuredDeadzone) {
     float deadzone = std::fmax(STICK_SCROLL_DEADZONE, configuredDeadzone);
@@ -259,13 +259,17 @@ void MoonlightInputManager::handleRumble(unsigned short controller,
 
     float rumbleMultiplier = Settings::instance().get_rumble_force();
 
-    rumbleCache[controller].lowFreqMotor = lowFreqMotor * rumbleMultiplier;
-    rumbleCache[controller].highFreqMotor = highFreqMotor * rumbleMultiplier;
+    std::lock_guard lock(rumbleMutex);
+    auto& rumble = rumbleCache[controller];
+    rumble.lowFreqMotor = lowFreqMotor * rumbleMultiplier;
+    rumble.highFreqMotor = highFreqMotor * rumbleMultiplier;
+
+    if (!rumbleEnabled)
+        return;
 
     brls::Application::getPlatform()->getInputManager()->sendRumble(
-        controller, 
-        rumbleCache[controller].lowFreqMotor,
-        rumbleCache[controller].highFreqMotor);
+        controller, rumble.lowFreqMotor, rumble.highFreqMotor,
+        rumble.leftTriggerMotor, rumble.rightTriggerMotor);
 }
 
 void MoonlightInputManager::handleRumbleTriggers(uint16_t controllerNumber, 
@@ -280,15 +284,36 @@ void MoonlightInputManager::handleRumbleTriggers(uint16_t controllerNumber,
 
     float rumbleMultiplier = Settings::instance().get_rumble_force();
 
-    rumbleCache[controllerNumber].leftTriggerMotor = leftTriggerMotor * rumbleMultiplier;
-    rumbleCache[controllerNumber].rightTriggerMotor = rightTriggerMotor * rumbleMultiplier;
+    std::lock_guard lock(rumbleMutex);
+    auto& rumble = rumbleCache[controllerNumber];
+    rumble.leftTriggerMotor = leftTriggerMotor * rumbleMultiplier;
+    rumble.rightTriggerMotor = rightTriggerMotor * rumbleMultiplier;
+
+    if (!rumbleEnabled)
+        return;
 
     brls::Application::getPlatform()->getInputManager()->sendRumble(
-        controllerNumber, 
-        rumbleCache[controllerNumber].lowFreqMotor,
-        rumbleCache[controllerNumber].highFreqMotor,
-        rumbleCache[controllerNumber].leftTriggerMotor,
-        rumbleCache[controllerNumber].rightTriggerMotor);
+        controllerNumber, rumble.lowFreqMotor, rumble.highFreqMotor,
+        rumble.leftTriggerMotor, rumble.rightTriggerMotor);
+}
+
+void MoonlightInputManager::setRumbleEnabled(bool enabled) {
+    // Keep the flag, cache, and hardware sends under the same lock so that
+    // a callback cannot send rumble after the pause has stopped the motors.
+    std::lock_guard lock(rumbleMutex);
+    if (rumbleEnabled == enabled)
+        return;
+    rumbleEnabled = enabled;
+    if (enabled)
+        return;
+
+    // The host only sends rumble when it changes, so a motor left running
+    // while the stream is paused would keep going until the game stops it.
+    auto* inputManager = brls::Application::getPlatform()->getInputManager();
+    for (unsigned short i = 0; i < GAMEPADS_MAX; i++) {
+        rumbleCache[i] = {};
+        inputManager->sendRumble(i, 0, 0, 0, 0);
+    }
 }
 
 void MoonlightInputManager::dropInput() {

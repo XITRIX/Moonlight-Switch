@@ -178,12 +178,16 @@ int main() {
 """
 
 CONTROLLERS = r"""
+#include <array>
 #include <atomic>
 #include <cassert>
 #include <chrono>
 #include <cstdint>
+#include <functional>
 #include <map>
+#include <mutex>
 #include <optional>
+#include <thread>
 constexpr int GAMEPADS_MAX=5,LI_CTYPE_UNKNOWN=0;
 constexpr uint32_t SUPPORTED_BUTTONS=0x7FF;
 constexpr uint16_t CONTROLLER_CAPABILITIES=7;
@@ -200,12 +204,26 @@ struct Logger {
     template<class... T> static void debug(T...){}
     template<class... T> static void warning(T...){}
 };
-struct Input {unsigned getControllersConnectedMask(){return connectedMask;}};
+struct Input {
+    std::array<uint16_t, 4> motors[GAMEPADS_MAX] = {};
+    std::function<void()> beforeRumble;
+    int rumbleCalls = 0;
+    unsigned getControllersConnectedMask(){return connectedMask;}
+    void sendRumble(unsigned short pad, uint16_t low, uint16_t high, uint16_t left, uint16_t right) {
+        beforeRumble();
+        motors[pad] = {low, high, left, right};
+        ++rumbleCalls;
+    }
+};
 struct Platform {Input input;Input* getInputManager(){return &input;}};
 struct Application {static Platform* getPlatform(){static Platform p;return &p;}};
 }
 using namespace brls;
 template<class T> class Singleton {};
+struct Settings {
+    static Settings& instance() { static Settings settings; return settings; }
+    float get_rumble_force() const { return 1.0f; }
+};
 template<class... T> int LiSendControllerArrivalEvent(int,short,T...){
     ++arrivals;return failArrival ? --failArrival,-1 : 0;
 }
@@ -221,8 +239,38 @@ static bool sent(int a,int s,int r){
 CONTROLLER_SCENARIOS = r"""
 MoonlightInputManager::MoonlightInputManager(){}
 GamepadState MoonlightInputManager::getControllerState(int,bool){return {};}
+
+static void checkRumble(MoonlightInputManager& input) {
+    auto& device = *Application::getPlatform()->getInputManager();
+    device.beforeRumble = [&input] {
+        // A second thread must be excluded until the hardware send returns.
+        std::thread contender([&input] {
+            const bool acquired = input.rumbleMutex.try_lock();
+            if (acquired)
+                input.rumbleMutex.unlock();
+            assert(!acquired);
+        });
+        contender.join();
+    };
+    input.handleRumble(0, 100, 200);
+    input.handleRumbleTriggers(0, 300, 400);
+    input.handleRumble(0, 500, 600);
+    assert((device.motors[0] == std::array<uint16_t, 4>{500, 600, 300, 400}));
+
+    input.setRumbleEnabled(false);
+    assert(device.motors[0] == (std::array<uint16_t, 4>{}));
+    const int pausedCalls = device.rumbleCalls;
+    input.handleRumble(0, 100, 200);
+    input.handleRumbleTriggers(0, 300, 400);
+    assert(device.rumbleCalls == pausedCalls);
+    input.setRumbleEnabled(true);
+    input.handleRumbleTriggers(0, 0, 0);
+    assert((device.motors[0] == std::array<uint16_t, 4>{100, 200, 0, 0}));
+}
+
 int main(){
     MoonlightInputManager input;
+    checkRumble(input);
     // A new stream frees every pad, then announces player 1 and sends its state.
     input.handleControllers(false);assert(sent(1,GAMEPADS_MAX+1,GAMEPADS_MAX));
     input.handleControllers(false);assert(sent(0,0,0));
@@ -379,6 +427,8 @@ def main():
     controllers += "\n#undef private\n"
     controllers += method(input_source, "void MoonlightInputManager::handleControllers(")
     controllers += method(input_source, "short MoonlightInputManager::connectedControllers(")
+    for signature in ("handleRumble(", "handleRumbleTriggers(", "setRumbleEnabled("):
+        controllers += method(input_source, "void MoonlightInputManager::" + signature)
     controllers += CONTROLLER_SCENARIOS
     library = (ROOT / "extern/moonlight-common-c/src/Connection.c").read_text()
     termination = TERMINATION
@@ -408,7 +458,7 @@ def main():
                      str(path), "-o", str(binary)], check=True,
                 )
                 subprocess.run([str(binary)], check=True)
-    print("Session sleep/lifetime, controller announcements, termination threads, and FFmpeg recovery passed")
+    print("Session sleep/lifetime, controller announcements, rumble ordering, termination threads, and FFmpeg recovery passed")
 
 
 if __name__ == "__main__":
