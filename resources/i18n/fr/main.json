@@ -214,6 +214,7 @@
         "logout": "Déconnexion",
         "mouse_input": "Utiliser le mode souris",
         "mouse_speed": "Vitesse de la souris",
+        "network_cant_keep_up": "Votre réseau ne suit pas. Vérifiez la connexion ou baissez le débit.",
         "options": "Options",
         "oversize_keyframes": "Les images clés de l'hôte sont trop grandes pour le décodeur. Réduisez le débit.",
         "show_logs": "Voir les logs",

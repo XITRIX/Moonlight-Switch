@@ -214,6 +214,7 @@
         "logout": "Deslogar",
         "mouse_input": "Entrar no modo de mouse",
         "mouse_speed": "Aceleração do mouse",
+        "network_cant_keep_up": "Sua rede não está dando conta. Verifique a conexão ou reduza a taxa de bits.",
         "options": "Opções",
         "oversize_keyframes": "Os quadros-chave do host são grandes demais para o decodificador. Reduza a taxa de bits.",
         "show_logs": "Mostrar logs",
