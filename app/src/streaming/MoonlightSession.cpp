@@ -1,5 +1,6 @@
 #include "MoonlightSession.hpp"
 #include "AVFrameHolder.hpp"
+#include "BitrateAdapter.hpp"
 #include "GameStreamClient.hpp"
 #include "InputManager.hpp"
 #include "Settings.hpp"
@@ -336,6 +337,7 @@ void MoonlightSession::start(ServerCallback<bool> callback, bool is_sunshine) {
     m_is_terminated = false;
     m_termination_error = 0;
     m_display_size_changed_ms = 0;
+    m_connection_status_is_poor = false;
 
     LiInitializeStreamConfiguration(&m_config);
 
@@ -351,7 +353,9 @@ void MoonlightSession::start(ServerCallback<bool> callback, bool is_sunshine) {
     m_config.packetSize = 1392;
     m_config.streamingRemotely = STREAM_CFG_AUTO;
     m_config.bitrate = Settings::instance().bitrate_auto()
-        ? Settings::default_bitrate(m_config.width, m_config.height, m_config.fps)
+        ? BitrateAdapter::scaled_bitrate(
+              Settings::default_bitrate(m_config.width, m_config.height, m_config.fps),
+              m_bitrate_scale)
         : Settings::instance().bitrate();
     m_config.encryptionFlags = m_is_sunshine ? ENCFLG_ALL : ENCFLG_VIDEO;
 
