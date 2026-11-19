@@ -43,6 +43,7 @@ class Switch2VideoDecoder : public IFFmpegVideoDecoder
     size_t maxSample() const;
     int dropOversized(int bytes);
     int requestIdr();
+    void importImages();
 
     std::shared_ptr<Switch2DecoderPool> m_pool;
     bool m_open        = false;
