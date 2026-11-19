@@ -14,6 +14,7 @@
 #include <chrono>
 #include <mutex>
 #include <optional>
+#include <set>
 
 // Moonlight ready gamepad
 struct GamepadState {
@@ -83,6 +84,7 @@ class MoonlightInputManager : public Singleton<MoonlightInputManager> {
     void setInputEnabled(bool enabled);
     void setRumbleEnabled(bool enabled);
     void setOnscreenPad(std::optional<GamepadState> state) { onscreenPad = state; }
+    void setOnscreenPadTouches(std::set<int> touches) { onscreenPadTouches = std::move(touches); }
     static void leftMouseClick();
     static void rightMouseClick();
 
@@ -100,6 +102,7 @@ class MoonlightInputManager : public Singleton<MoonlightInputManager> {
     std::optional<GamepadState> onscreenPad;
     ComboHold comboHolds[GAMEPADS_MAX][3];
     uint32_t heldWhileDisabled[GAMEPADS_MAX] = {};
+    std::set<int> onscreenPadTouches;
     brls::ControllerButton mappingButtons[brls::_BUTTON_MAX];
     std::optional<brls::PanGestureStatus> panStatus;
     std::map<uint32_t, bool> activeTouchIDs;

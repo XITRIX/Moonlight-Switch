@@ -197,6 +197,9 @@
 
             <brls:BooleanCell
                 id="touch_as_mouse"/>
+
+            <brls:BooleanCell
+                id="onscreen_gamepad"/>
                 
             <brls:BooleanCell
                 id="swap_mouse_keys"/>

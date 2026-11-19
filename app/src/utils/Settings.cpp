@@ -430,6 +430,10 @@ void Settings::load() {
             if (json_t* touch_as_mouse = json_object_get(settings, "touch_as_mouse")) {
                 m_touch_as_mouse = json_typeof(touch_as_mouse) == JSON_TRUE;
             }
+
+            if (json_t* onscreen_gamepad = json_object_get(settings, "onscreen_gamepad")) {
+                m_onscreen_gamepad = json_typeof(onscreen_gamepad) == JSON_TRUE;
+            }
             
             if (json_t* swap_mouse_keys = json_object_get(settings, "swap_mouse_keys")) {
                 m_swap_mouse_keys = json_typeof(swap_mouse_keys) == JSON_TRUE;
@@ -719,6 +723,7 @@ void Settings::save()
             json_object_set_new(settings, "swap_joycon_stick_to_dpad", m_swap_joycon_stick_to_dpad ? json_true() : json_false());
             json_object_set_new(settings, "touchscreen_mouse_mode", m_touchscreen_mouse_mode ? json_true() : json_false());
             json_object_set_new(settings, "touch_as_mouse", m_touch_as_mouse ? json_true() : json_false());
+            json_object_set_new(settings, "onscreen_gamepad", m_onscreen_gamepad ? json_true() : json_false());
             json_object_set_new(settings, "swap_mouse_keys", m_swap_mouse_keys ? json_true() : json_false());
             json_object_set_new(settings, "swap_mouse_scroll", m_swap_mouse_scroll ? json_true() : json_false());
             json_object_set_new(settings, "volume_amplification", m_volume_amplification ? json_true() : json_false());
