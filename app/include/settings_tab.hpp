@@ -65,6 +65,7 @@ class SettingsTab : public brls::Box {
     BRLS_BIND(brls::Slider, mouseScrollSlider, "mouse_scroll_slider");
     BRLS_BIND(brls::BooleanCell, writeLog, "writeLog");
     BRLS_BIND(brls::SelectorCell, streamStats, "stream_stats");
+    BRLS_BIND(brls::DetailCell, exportLog, "exportLog");
 
     static brls::View* create();
 

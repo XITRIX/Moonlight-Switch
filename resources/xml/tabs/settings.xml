@@ -235,6 +235,8 @@
 
             <brls:SelectorCell
                 id="stream_stats"/>
+            <brls:DetailCell
+                id="exportLog"/>
             
         </brls:Box>
 
