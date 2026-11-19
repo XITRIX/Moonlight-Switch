@@ -82,6 +82,7 @@ class MoonlightInputManager : public Singleton<MoonlightInputManager> {
     void reloadButtonMappingLayout();
     void setInputEnabled(bool enabled);
     void setRumbleEnabled(bool enabled);
+    void setOnscreenPad(std::optional<GamepadState> state) { onscreenPad = state; }
     static void leftMouseClick();
     static void rightMouseClick();
 
@@ -95,7 +96,8 @@ class MoonlightInputManager : public Singleton<MoonlightInputManager> {
     std::mutex rumbleMutex;
     RumbleValues rumbleCache[GAMEPADS_MAX];
     bool rumbleEnabled = true;
-    GamepadState lastGamepadStates[GAMEPADS_MAX];
+    GamepadState lastGamepadStates[GAMEPADS_MAX + 1];
+    std::optional<GamepadState> onscreenPad;
     ComboHold comboHolds[GAMEPADS_MAX][3];
     uint32_t heldWhileDisabled[GAMEPADS_MAX] = {};
     brls::ControllerButton mappingButtons[brls::_BUTTON_MAX];
