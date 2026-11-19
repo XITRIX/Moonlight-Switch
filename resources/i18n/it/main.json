@@ -204,16 +204,20 @@
     "streaming": {
         "connection": "Connessione",
         "disconnect": "Disconnetti",
+        "disconnect_hint": "Disconnetti senza questo menu: {}",
         "esc": "Pulsante ESC",
+        "hint_hold": "{} (tieni premuto {} s)",
         "input": "Input",
         "keys": "Tasti",
         "logout": "Disconnetti",
+        "menu_hint": "Apri questo menu: {}",
         "mouse_input": "Entra in modalità input del mouse",
         "mouse_speed": "Accelerazione Mouse",
         "options": "Opzioni",
         "oversize_keyframes": "I fotogrammi chiave dell'host sono troppo grandi per il decoder. Riduci il bitrate.",
         "show_logs": "Mostra log",
         "terminate": "Termina app",
+        "terminate_confirm": "Terminare l'app sul PC?\n\nTutti i progressi non salvati potrebbero andare persi",
         "volume": "Volume"
     },
     "tabs": {

@@ -204,16 +204,20 @@
     "streaming": {
         "connection": "Verbindung",
         "disconnect": "Verbindung trennen",
+        "disconnect_hint": "Ohne dieses Menü trennen: {}",
         "esc": "ESC Taste",
+        "hint_hold": "{} ({} s halten)",
         "input": "Eingabe",
         "keys": "Tasten",
         "logout": "Logout",
+        "menu_hint": "Dieses Menü öffnen: {}",
         "mouse_input": "Mauseingabemodus starten",
         "mouse_speed": "Mausbeschleunigung",
         "options": "Einstellungen",
         "oversize_keyframes": "Die Keyframes des Hosts sind zu groß für den Decoder. Senke die Bitrate.",
         "show_logs": "Protokolle anzeigen",
         "terminate": "Programm beenden",
+        "terminate_confirm": "Das Programm auf dem PC beenden?\n\nJeder nicht gespeicherte Fortschritt könnte verloren gehen",
         "volume": "Lautstärke"
     },
     "tabs": {
