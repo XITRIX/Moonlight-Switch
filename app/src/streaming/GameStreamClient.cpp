@@ -671,6 +671,23 @@ static std::string pair_error(int status) {
     }
 }
 
+void GameStreamClient::check_online(const Host& host,
+                                    ServerCallback<bool>& callback) {
+    brls::async([addresses = host.connection_addresses(),
+                 serverCert = host.serverCert, callback] {
+        std::string connectedAddress;
+        std::string error;
+        SERVER_DATA server{};
+        const int status = connect_to_addresses_sync(
+            addresses, serverCert, connectedAddress, server, error);
+        const bool online = status == GS_OK || status == GS_CERT_MISMATCH;
+
+        brls::sync([callback, online] {
+            callback(GSResult<bool>::success(online));
+        });
+    });
+}
+
 void GameStreamClient::pair(const std::string& address, const std::string& pin,
                             ServerCallback<bool>& callback) {
     auto cancelled = std::make_shared<std::atomic_bool>(false);
