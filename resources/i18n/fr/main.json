@@ -172,6 +172,7 @@
         "power_auto": "Auto",
         "power_battery_saver": "Économie de batterie",
         "power_performance": "Performances",
+        "quit_app_on_disconnect": "Quitter l'application hôte à la déconnexion",
         "quality": "Qualité (Des paramètres plus élevés nécessitent un overclock CPU)",
         "request_hdr": "Demander une vidéo HDR",
         "resolution": "Résolution",

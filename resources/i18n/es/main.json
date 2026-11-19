@@ -172,6 +172,7 @@
         "power_auto": "Automático",
         "power_battery_saver": "Ahorro de batería",
         "power_performance": "Rendimiento",
+        "quit_app_on_disconnect": "Cerrar la aplicación del PC al desconectar",
         "quality": "Calidad (Higher settings requires CPU overclock)",
         "request_hdr": "Request HDR Video",
         "resolution": "Resolución",
