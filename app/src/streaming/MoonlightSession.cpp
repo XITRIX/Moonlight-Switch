@@ -346,6 +346,8 @@ void MoonlightSession::start(ServerCallback<bool> callback, bool is_sunshine) {
 
     stream_resolution(&m_config.width, &m_config.height);
     m_config.fps = Settings::instance().fps();
+    if (m_fps_limit > 0 && m_config.fps > m_fps_limit)
+        m_config.fps = m_fps_limit;
 #ifdef __SWITCH2__
     if (auto* context = Switch2VulkanContext::current())
         context->setDockedHighRefresh(m_config.fps >= 120 && m_config.height <= 1440);
