@@ -5,6 +5,13 @@
 #include <iomanip>
 #include <climits>
 #include <filesystem>
+#if defined(_WIN32)
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#else
+#include <arpa/inet.h>
+#include <sys/socket.h>
+#endif
 #ifdef __SWITCH__
 #include <borealis/platforms/switch/switch_input.hpp>
 #endif
@@ -29,11 +36,41 @@ const Host* find_host(const std::vector<Host>& hosts, const Host& target) {
     return it != hosts.end() ? &(*it) : nullptr;
 }
 
+// Hostnames (e.g. MagicDNS) and 100.64.0.0/10 addresses (Tailscale, CGNAT)
+// can only come from the user. Discovery and STUN only produce plain IPv4.
+bool is_user_only_address(const std::string& address) {
+    if (address.empty())
+        return false;
+
+    auto hostPart = address;
+    const auto firstColon = address.find(':');
+    if (firstColon != std::string::npos &&
+        address.find(':', firstColon + 1) == std::string::npos)
+        hostPart = address.substr(0, firstColon);
+
+    in_addr parsed{};
+    if (inet_pton(AF_INET, hostPart.c_str(), &parsed) == 1) {
+        const uint32_t value = ntohl(parsed.s_addr);
+        return (value & 0xFFC00000) == 0x64400000;
+    }
+
+    in6_addr parsed6{};
+    return inet_pton(AF_INET6, address.c_str(), &parsed6) != 1 &&
+           address.find('[') == std::string::npos;
+}
+
+void merge_address(std::string& target, const std::string& source) {
+    if (source.empty())
+        return;
+    // Don't let a discovered address replace one the user entered
+    if (is_user_only_address(target) && !is_user_only_address(source))
+        return;
+    target = source;
+}
+
 void merge_host(Host& target, const Host& source) {
-    if (!source.address.empty())
-        target.address = source.address;
-    if (!source.remoteAddress.empty())
-        target.remoteAddress = source.remoteAddress;
+    merge_address(target.address, source.address);
+    merge_address(target.remoteAddress, source.remoteAddress);
     if (!source.hostname.empty())
         target.hostname = source.hostname;
     if (!source.mac.empty())
