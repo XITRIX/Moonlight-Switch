@@ -905,8 +905,7 @@ brls::View* SettingsTab::create() { return new SettingsTab(); }
 #ifdef __SWITCH2__
 void SettingsTab::updateHwDecoding(VideoCodec selectedCodec) {
     const bool hardware = codecFormats(selectedCodec) & Switch2VideoDecoder::hardwareFormats();
-    const bool software = codecFormats(selectedCodec) & Switch2VideoDecoder::softwareFormats();
-    hwDecoding->setOn(hardware && (!software || Settings::instance().use_hw_decoding()));
-    hwDecoding->setEnabled(hardware && software);
+    hwDecoding->setOn(hardware);
+    hwDecoding->setEnabled(false);
 }
 #endif

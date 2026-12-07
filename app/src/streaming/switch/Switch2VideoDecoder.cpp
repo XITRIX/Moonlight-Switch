@@ -8,7 +8,6 @@
 
 #include "AVFrameHolder.hpp"
 #include "FFmpegVideoDecoder.hpp"
-#include "Settings.hpp"
 #include "Switch2ImageInterop.hpp"
 
 namespace
@@ -33,10 +32,9 @@ int Switch2VideoDecoder::setup(int format, int width, int height, int fps, void*
         brls::Logger::error("Switch 2 decoder: no decoder for format 0x{:x}", format);
         return -1;
     }
-    if (!hardware || (software && !Settings::instance().use_hw_decoding()))
+    if (!hardware)
     {
-        brls::Logger::info("Switch 2 decoder: software format 0x{:x} (hardware available={}, setting={})", format,
-            hardware, Settings::instance().use_hw_decoding());
+        brls::Logger::info("Switch 2 decoder: software HEVC format 0x{:x}", format);
         m_software = std::make_unique<FFmpegVideoDecoder>();
         return m_software->setup(format, width, height, fps, context, flags);
     }
@@ -358,14 +356,9 @@ int Switch2VideoDecoder::hardwareFormats() { return VIDEO_FORMAT_H264 | VIDEO_FO
 
 int Switch2VideoDecoder::softwareFormats()
 {
-    int formats = 0;
-    if (avcodec_find_decoder(AV_CODEC_ID_H264))
-        formats |= VIDEO_FORMAT_H264;
-    if (avcodec_find_decoder(AV_CODEC_ID_HEVC))
-        formats |= VIDEO_FORMAT_H265 | VIDEO_FORMAT_H265_MAIN10;
-    if (avcodec_find_decoder(AV_CODEC_ID_AV1))
-        formats |= VIDEO_FORMAT_AV1_MAIN8 | VIDEO_FORMAT_AV1_MAIN10;
-    return formats;
+    return avcodec_find_decoder(AV_CODEC_ID_HEVC)
+        ? VIDEO_FORMAT_H265 | VIDEO_FORMAT_H265_MAIN10
+        : 0;
 }
 
 VideoDecodeStats* Switch2VideoDecoder::video_decode_stats()
