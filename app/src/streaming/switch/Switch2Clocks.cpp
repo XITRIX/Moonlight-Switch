@@ -12,6 +12,7 @@ constexpr PcvModuleId modules[PowerGovernor::CLOCKS] = { PcvModuleId_CpuBus, Pcv
 constexpr const char* names[PowerGovernor::CLOCKS] = { "cpu", "gpu", "emc" };
 constexpr auto settleTime   = std::chrono::seconds(2);
 constexpr auto reassertTime = std::chrono::seconds(5);
+constexpr auto restoreRetryTime = std::chrono::seconds(1);
 constexpr int maxRates      = 64;
 
 uint32_t mhz(uint32_t hz)
@@ -61,7 +62,16 @@ void Switch2Clocks::update(const StreamMode& streamMode, bool lower, bool overla
         return;
     }
 
-    if (now - lastRead >= reassertTime)
+    if (restorePending)
+    {
+        if (now - lastClockCheck >= restoreRetryTime)
+            restoreStock();
+        return;
+    }
+
+    if (current == stock)
+        return;
+    if (now - lastClockCheck >= reassertTime)
         reassert();
     govern(overlay, counter, networkDropped);
 }
@@ -136,7 +146,7 @@ void Switch2Clocks::lowerClocks(const StreamMode& streamMode)
     holding    = false;
     governor   = {};
     lastSecond = 0;
-    lastRead   = std::chrono::steady_clock::now();
+    lastClockCheck = std::chrono::steady_clock::now();
     brls::Logger::info(
         "clocks: set cpu={} gpu={} emc={} MHz reason={} mode={}x{}@{} docked={} stock={}/{}/{} "
         "results=0x{:x}/0x{:x}/0x{:x}",
@@ -147,7 +157,7 @@ void Switch2Clocks::lowerClocks(const StreamMode& streamMode)
 
 void Switch2Clocks::reassert()
 {
-    lastRead = std::chrono::steady_clock::now();
+    lastClockCheck = std::chrono::steady_clock::now();
     for (int clock = 0; clock < PowerGovernor::CLOCKS; clock++)
     {
         uint32_t read = 0;
@@ -187,35 +197,41 @@ void Switch2Clocks::govern(bool overlay, const FrameCounter& counter, uint32_t n
     holding = false;
 
     if (governor.second(second, mode.fps))
-        restoreStock(second);
+    {
+        brls::Logger::info("clocks: restoring stock reason=behind presented={} arrived={} "
+                           "skipped={} link_lost={}",
+                           second.presented, second.arrived, second.skipped, second.linkLost);
+        restoreStock();
+    }
 }
 
-void Switch2Clocks::restoreStock(const StreamSecond& second)
+void Switch2Clocks::restoreStock()
 {
+    lastClockCheck = std::chrono::steady_clock::now();
+    restorePending = false;
     Result results[PowerGovernor::CLOCKS] = {};
-    bool raised                           = false;
     for (int clock = 0; clock < PowerGovernor::CLOCKS; clock++)
     {
         if (current[clock] >= stock[clock])
             continue;
-        results[clock] = clkrstSetClockRate(&sessions[clock], stock[clock]);
-        current[clock] = stock[clock];
-        raised         = true;
-    }
-    if (!raised)
-        return;
 
-    brls::Logger::info("clocks: set cpu={} gpu={} emc={} MHz reason=behind presented={} "
-                       "arrived={} skipped={} link_lost={} results=0x{:x}/0x{:x}/0x{:x}",
-                       mhz(current[0]), mhz(current[1]), mhz(current[2]), second.presented,
-                       second.arrived, second.skipped, second.linkLost, results[0], results[1],
-                       results[2]);
+        results[clock] = clkrstSetClockRate(&sessions[clock], stock[clock]);
+        if (R_SUCCEEDED(results[clock]))
+            current[clock] = stock[clock];
+        else
+            restorePending = true;
+    }
+
+    brls::Logger::info("clocks: restore cpu={} gpu={} emc={} MHz retry={} results=0x{:x}/0x{:x}/0x{:x}",
+                       mhz(current[0]), mhz(current[1]), mhz(current[2]), restorePending,
+                       results[0], results[1], results[2]);
 }
 
 void Switch2Clocks::release(const char* reason)
 {
     settling = false;
     lowered  = false;
+    restorePending = false;
     if (!opened)
         return;
 

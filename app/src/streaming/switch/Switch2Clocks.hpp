@@ -24,7 +24,7 @@ class Switch2Clocks
     void lowerClocks(const StreamMode& mode);
     void reassert();
     void govern(bool overlay, const FrameCounter& counter, uint32_t networkDropped);
-    void restoreStock(const StreamSecond& second);
+    void restoreStock();
 
     ClkrstSession sessions[PowerGovernor::CLOCKS] = {};
     std::vector<uint32_t> possibleRates[PowerGovernor::CLOCKS];
@@ -33,9 +33,10 @@ class Switch2Clocks
     bool lowered      = false;
     bool holding      = false;
     bool settling     = false;
+    bool restorePending = false;
     int profileLogged = -1;
     StreamMode mode;
-    std::chrono::steady_clock::time_point modeSince, lastRead;
+    std::chrono::steady_clock::time_point modeSince, lastClockCheck;
     PowerGovernor::Rates stock = {}, current = {};
     PowerGovernor governor;
     uint64_t lastSecond = 0;
