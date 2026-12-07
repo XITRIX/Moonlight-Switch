@@ -449,6 +449,14 @@ SettingsTab::SettingsTab() {
                      });
                  });
 
+    reportedControllerType->init(
+        "settings/reported_controller_type"_i18n,
+        {"settings/reported_controller_type_auto"_i18n, "Xbox", "PlayStation", "Nintendo"},
+        static_cast<int>(Settings::instance().reported_controller_type()),
+        [](int selected) {
+            Settings::instance().set_reported_controller_type(static_cast<ReportedControllerType>(selected));
+        });
+
     std::vector<std::string> layouts;
     for (KeyMappingLayout layout : *Settings::instance().get_mapping_laouts())
         layouts.push_back(layout.title);

@@ -483,6 +483,17 @@ void Settings::load() {
                 }
             }
 
+            m_reported_controller_type = ReportedControllerType::AUTOMATIC;
+            if (json_t* controller_type = json_object_get(settings, "reported_controller_type")) {
+                if (json_is_integer(controller_type)) {
+                    const auto value = json_integer_value(controller_type);
+                    if (value >= static_cast<int>(ReportedControllerType::AUTOMATIC) &&
+                        value <= static_cast<int>(ReportedControllerType::NINTENDO)) {
+                        m_reported_controller_type = static_cast<ReportedControllerType>(value);
+                    }
+                }
+            }
+
             if (json_t* current_mapping_layout = json_object_get(settings, "current_mapping_layout")) {
                 if (json_typeof(current_mapping_layout) == JSON_INTEGER) {
                     m_current_mapping_layout = (int)json_integer_value(current_mapping_layout);
@@ -715,6 +726,7 @@ void Settings::save()
             json_object_set_new(settings, "deadzone_stick_left", json_integer(int(m_deadzone_stick_left * 100.f)));
             json_object_set_new(settings, "deadzone_stick_right", json_integer(int(m_deadzone_stick_right * 100.f)));
             json_object_set_new(settings, "rumble_force", json_integer(m_rumble_force));
+            json_object_set_new(settings, "reported_controller_type", json_integer(static_cast<int>(m_reported_controller_type)));
             json_object_set_new(settings, "current_mapping_layout", json_integer(m_current_mapping_layout));
             json_object_set_new(settings, "keyboard_type", json_integer(m_keyboard_type));
             json_object_set_new(settings, "keyboard_fingers", json_integer(m_keyboard_fingers));

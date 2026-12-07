@@ -156,6 +156,8 @@
         "keys_mapping_default": "Xbox (По умолчанию)",
         "keys_mapping_new_title": "Новая схема",
         "keys_mapping_swap": "Switch (/ и /)",
+        "reported_controller_type": "Тип контроллера (со следующего сеанса)",
+        "reported_controller_type_auto": "Автоматически (по умолчанию)",
         "keys_mapping_title": "Схемы переназначения кнопок",
         "mouse": "Мышь",
         "mouse_input": "Режим ввода мышью",
