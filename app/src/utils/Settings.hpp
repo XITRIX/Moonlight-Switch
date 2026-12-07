@@ -29,6 +29,9 @@ enum class ButtonOverrideType : int { NONE, SCREENSHOT, HOME, CHAT };
 
 enum class StreamStatsMode : int { OFF, COMPACT, DETAILED };
 
+// Values match the controller type identifiers in the Moonlight protocol.
+enum class ReportedControllerType : int { AUTOMATIC = 0, XBOX = 1, PLAYSTATION = 2, NINTENDO = 3 };
+
 struct KeyMappingLayout {
     std::string title;
     bool editable;
@@ -331,6 +334,9 @@ class Settings : public Singleton<Settings> {
     void set_deadzone_stick_right(float deadzone) { m_deadzone_stick_right = deadzone; }
     [[nodiscard]] float get_deadzone_stick_right() const { return m_deadzone_stick_right; }
 
+    [[nodiscard]] ReportedControllerType reported_controller_type() const { return m_reported_controller_type; }
+    void set_reported_controller_type(ReportedControllerType type) { m_reported_controller_type = type; }
+
     int get_current_mapping_layout();
     void set_current_mapping_layout(int layout) { m_current_mapping_layout = layout; }
 #ifdef __SWITCH__
@@ -395,6 +401,7 @@ class Settings : public Singleton<Settings> {
     bool m_volume_amplification = false;
     int m_mouse_speed_multiplier               = 34;
     int m_mouse_scroll_multiplier              = 100;
+    ReportedControllerType m_reported_controller_type = ReportedControllerType::AUTOMATIC;
     int m_current_mapping_layout               = 0;
 #ifdef __SWITCH__
     std::array<brls::HalfJoyConMapping, 2> m_halfcon_mappings

@@ -25,6 +25,11 @@ constexpr uint32_t SUPPORTED_BUTTONS =
     A_FLAG | B_FLAG | X_FLAG | Y_FLAG | UP_FLAG | DOWN_FLAG | LEFT_FLAG |
     RIGHT_FLAG | LB_FLAG | RB_FLAG | PLAY_FLAG | BACK_FLAG | LS_CLK_FLAG |
     RS_CLK_FLAG | SPECIAL_FLAG;
+static_assert(static_cast<int>(ReportedControllerType::AUTOMATIC) == LI_CTYPE_UNKNOWN);
+static_assert(static_cast<int>(ReportedControllerType::XBOX) == LI_CTYPE_XBOX);
+static_assert(static_cast<int>(ReportedControllerType::PLAYSTATION) == LI_CTYPE_PS);
+static_assert(static_cast<int>(ReportedControllerType::NINTENDO) == LI_CTYPE_NINTENDO);
+
 constexpr uint16_t CONTROLLER_CAPABILITIES =
     LI_CCAP_RUMBLE | LI_CCAP_TRIGGER_RUMBLE | LI_CCAP_ACCEL | LI_CCAP_GYRO;
 
@@ -588,7 +593,8 @@ void MoonlightInputManager::handleControllers(bool specialKey) {
         const bool announced = announcedControllers & bit;
 
         if (present && !announced) {
-            if (LiSendControllerArrivalEvent(i, mask, LI_CTYPE_UNKNOWN,
+            if (LiSendControllerArrivalEvent(i, mask,
+                                             static_cast<uint8_t>(Settings::instance().reported_controller_type()),
                                              SUPPORTED_BUTTONS,
                                              CONTROLLER_CAPABILITIES) == 0) {
                 announcedControllers |= bit;
