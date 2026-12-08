@@ -200,6 +200,9 @@
                 
             <brls:BooleanCell
                 id="swap_mouse_scroll"/>
+
+            <brls:BooleanCell
+                id="two_finger_scroll"/>
         
             <brls:Header
                 id="mouse_speed_header"

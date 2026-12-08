@@ -224,6 +224,9 @@ StreamingView::StreamingView(const Host& host, const AppInfo& app) : host(host),
     scrollTouchRecognizer = new TwoFingerScrollGestureRecognizer(
             [this](TwoFingerScrollState state) {
                 if (Settings::instance().touchscreen_mouse_mode()) return;
+                // When the user turns trackpad scrolling off, two-finger
+                // gestures must not be swallowed into wheel events.
+                if (!Settings::instance().two_finger_scroll()) return;
 
                 if (state.state == brls::GestureState::START)
                     this->touchScrollCounter = 0;
