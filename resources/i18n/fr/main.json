@@ -97,6 +97,7 @@
         "remove_message": "Êtes-vous sûr de vouloir supprimer cet hôte ?",
         "status": "Statut ",
         "unable": "Injoignable",
+        "unverified": "Cet hôte a été appairé avant que son certificat soit enregistré, il n'est donc pas vérifié\nRefaites l'appairage pour corriger cela",
         "wait": "En attente...",
         "wake_up": "Réveiller",
         "wake_up_error": "L'hôte n'a pas pu être réveillé",

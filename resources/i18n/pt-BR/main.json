@@ -97,6 +97,7 @@
         "remove_message": "Tem certeza que deseja remover esse host?",
         "status": "Status",
         "unable": "Impossível",
+        "unverified": "Este host foi pareado antes de seu certificado ser salvo, então ele não é verificado\nPareie-o novamente para corrigir isso",
         "wait": "Aguarde...",
         "wake_up": "Despertar",
         "wake_up_error": "Não foi possível despertar o host",

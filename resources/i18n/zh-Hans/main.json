@@ -97,6 +97,7 @@
         "remove_message": "确定想要移除当前主机吗？",
         "status": "状态",
         "unable": "不可用",
+        "unverified": "此主机在保存证书之前配对，因此不会验证其证书\n请重新配对以解决此问题",
         "wait": "等待中……",
         "wake_up": "唤醒",
         "wake_up_error": "无法唤醒主机",

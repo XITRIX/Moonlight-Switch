@@ -32,7 +32,8 @@ HostTab::HostTab(const Host& host) : host(host) {
     pair->setText("host/pair_again"_i18n);
     pair->setVisibility(brls::Visibility::GONE);
     pair->registerClickAction([this](View* view) {
-        askToPairAgain("host/cert_changed"_i18n);
+        askToPairAgain(state == CERT_CHANGED ? "host/cert_changed"_i18n
+                                             : "host/unverified"_i18n);
         return true;
     });
 
@@ -149,6 +150,10 @@ void HostTab::reloadHost() {
                                         : connectedAddress);
                 connect->setText("host/connect"_i18n);
                 state = AVAILABLE;
+
+                // Paired before certificates were saved, so not pinned
+                if (this->host.serverCert.empty() && result.value().paired)
+                    pair->setVisibility(brls::Visibility::VISIBLE);
             } else if (result.code() == GS_CERT_MISMATCH) {
                 header->setTitle("host/status"_i18n + ": " +
                                  "host/unable"_i18n);

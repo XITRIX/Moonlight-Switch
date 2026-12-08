@@ -97,6 +97,7 @@
         "remove_message": "Are you sure you want to remove this host?",
         "status": "Status",
         "unable": "Unable",
+        "unverified": "This host was paired before its certificate was saved, so it isn't checked\nPair it again to fix that",
         "wait": "Wait...",
         "wake_up": "Wake up",
         "wake_up_error": "Could not wake up the host",

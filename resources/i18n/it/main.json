@@ -97,6 +97,7 @@
         "remove_message": "Sei sicuro di voler rimuovere questo host?",
         "status": "Stato",
         "unable": "Impossibile",
+        "unverified": "Questo host è stato associato prima che il suo certificato venisse salvato, quindi non viene verificato\nAssocialo di nuovo per risolvere",
         "wait": "Attendi...",
         "wake_up": "Risveglia",
         "wake_up_error": "Impossibile risvegliare l'host",

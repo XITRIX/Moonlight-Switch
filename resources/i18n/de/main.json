@@ -97,6 +97,7 @@
         "remove_message": "Wollen Sie diesen Host wirklich entfernen?",
         "status": "Status",
         "unable": "Nicht verfügbar",
+        "unverified": "Dieser Host wurde gekoppelt, bevor sein Zertifikat gespeichert wurde, daher wird es nicht geprüft\nKoppeln Sie ihn erneut, um das zu beheben",
         "wait": "Warten...",
         "wake_up": "Aufwecken",
         "wake_up_error": "Host konnte nicht geweckt werden",

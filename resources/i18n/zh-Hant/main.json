@@ -97,6 +97,7 @@
         "remove_message": "確定想要移除目前主機嗎？",
         "status": "狀態",
         "unable": "不可用",
+        "unverified": "此主機在儲存憑證之前配對，因此不會驗證其憑證\n請重新配對以解決此問題",
         "wait": "等待中……",
         "wake_up": "喚醒",
         "wake_up_error": "無法喚醒主機",

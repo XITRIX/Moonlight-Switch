@@ -97,6 +97,7 @@
         "remove_message": "¿Estás seguro de eliminar este servidor?",
         "status": "Estado",
         "unable": "No disponible",
+        "unverified": "Este host se emparejó antes de que se guardara su certificado, así que no se comprueba\nVuelve a emparejarlo para solucionarlo",
         "wait": "Espera...",
         "wake_up": "Reanudar",
         "wake_up_error": "No se pudo reanudar el servidor",
