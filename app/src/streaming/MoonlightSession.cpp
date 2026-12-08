@@ -564,6 +564,13 @@ void MoonlightSession::draw(NVGcontext* vg, int width, int height) {
 #ifdef __SWITCH2__
         if (auto* context = Switch2VulkanContext::current())
             context->videoFrameChanged(consumed);
+        const auto counter = AVFrameHolder::instance().getFrameCounter();
+        if (counter.second != m_logged_counter_second) {
+            m_logged_counter_second = counter.second;
+            brls::Logger::info("SWITCH2_PACING: presented={} skipped={} spacingSd={:.2f}ms spacingMax={:.2f}ms captureSkips={} queue={}",
+                counter.presented, counter.skipped, counter.spacingSdMs, counter.spacingMaxMs,
+                counter.captureSkips, AVFrameHolder::instance().getFrameQueueSize());
+        }
 #endif
 
         const uint64_t now = LiGetMillis();

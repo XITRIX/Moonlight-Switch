@@ -17,6 +17,11 @@ struct FrameCounter {
     size_t presented = 0;
     size_t skipped = 0;
     double latencyMs = -1.0;
+    // Draw gap minus host capture gap, for frames one or two stream frames apart.
+    double spacingSdMs = -1.0;
+    double spacingMaxMs = -1.0;
+    // Arrivals whose host timestamp is two stream frames after the one before.
+    size_t captureSkips = 0;
 };
 
 class AVFrameQueue {
@@ -61,6 +66,7 @@ private:
     void trimToPlayoutWindowLocked();
     void updateFrameCounterLocked(std::chrono::steady_clock::time_point now);
     void countPresentedLocked(const AVFrame* frame, std::chrono::steady_clock::time_point now);
+    [[nodiscard]] int64_t streamFramesBetween(int64_t fromPts, int64_t toPts) const;
 
     struct Arrival {
         int64_t pts = 0;
@@ -73,6 +79,14 @@ private:
     size_t counterSkippedBase = 0;
     std::chrono::nanoseconds counterLatency{0};
     size_t counterLatencySamples = 0;
+    int64_t lastArrivalPts = 0;
+    int64_t lastPresentedPts = 0;
+    std::chrono::steady_clock::time_point lastPresented{};
+    double counterSpacingSum = 0.0;
+    double counterSpacingSquares = 0.0;
+    double counterSpacingMax = 0.0;
+    size_t counterSpacingSamples = 0;
+    size_t counterCaptureSkips = 0;
     FrameCounter lastFrameCounter;
     size_t limit = 0;
     std::queue<AVFrame*> queue;
