@@ -726,12 +726,20 @@ void MoonlightInputManager::handleInput(bool ignoreTouch) {
         if (ignoreTouch) { return; }
 
         if (panStatus.has_value()) {
-            float multiplier =
-                    Settings::instance().get_mouse_speed_multiplier() / 100.f * 1.5f +
-                    0.5f;
-            LiSendMouseMoveEvent(-panStatus->delta.x * multiplier,
-                                 -panStatus->delta.y * multiplier);
-            panStatus.reset();
+            // With trackpad scrolling turned off the extra fingers belong to
+            // the host, so a multi-finger drag must not also move the pointer.
+            const bool multiFinger =
+                    brls::Application::currentTouchState.size() > 1U;
+            if (!Settings::instance().two_finger_scroll() && multiFinger) {
+                panStatus.reset();
+            } else {
+                float multiplier =
+                        Settings::instance().get_mouse_speed_multiplier() / 100.f * 1.5f +
+                        0.5f;
+                LiSendMouseMoveEvent(-panStatus->delta.x * multiplier,
+                                     -panStatus->delta.y * multiplier);
+                panStatus.reset();
+            }
         }
     } else {
         uint8_t eventType;

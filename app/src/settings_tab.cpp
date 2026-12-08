@@ -829,6 +829,12 @@ SettingsTab::SettingsTab() {
                               Settings::instance().set_swap_mouse_scroll(value);
                           });
 
+    twoFingerScroll->init("settings/two_finger_scroll"_i18n,
+                          Settings::instance().two_finger_scroll(),
+                          [this](bool value) {
+                              Settings::instance().set_two_finger_scroll(value);
+                          });
+
     float mouseProgress =
         (Settings::instance().get_mouse_speed_multiplier() / 100.0f);
     mouseSpeedSlider->getProgressEvent()->subscribe([this](float value) {

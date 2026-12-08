@@ -193,6 +193,7 @@
         "swap_ui": "UIと交換",
         "system_button_duplication_error": "Another action already use this system button.",
         "touchscreen_mouse_mode": "Touchscreen mode",
+        "two_finger_scroll": "2本指スクロール",
         "use_hw_decoding": "Enable hardware acceleration",
         "use_system_button": "Use system button",
         "usops": "ストリーミングの最適な再生可能な設定を使用する",
