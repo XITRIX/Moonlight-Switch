@@ -516,6 +516,23 @@ void MoonlightSession::follow_display_size() {
     restart();
 }
 
+void MoonlightSession::log_latency() {
+    // One line per frame counter second: the time from receiving a frame to
+    // drawing it, split into reassembly, decoder and frame queue.
+    const FrameCounter counter = AVFrameHolder::instance().getFrameCounter();
+    if (counter.second == m_latency_logged_second || counter.latencyMs < 0)
+        return;
+    m_latency_logged_second = counter.second;
+
+    const VideoDecodeStats& stats = m_session_stats.video_decode_stats;
+    const double queued = counter.latencyMs - stats.current_receive_time - stats.current_decoder_delay;
+    brls::Logger::info("SWITCH2_LATENCY: receiveToDrawMs={:.1f} reassemblyMs={:.1f} decoderMs={:.1f} "
+                       "decodeMs={:.1f} queuedMs={:.1f} queue={} target={} presented={} skipped={}",
+                       counter.latencyMs, stats.current_receive_time, stats.current_decoder_delay,
+                       stats.current_decoding_time, queued, AVFrameHolder::instance().getFrameQueueSize(),
+                       AVFrameHolder::instance().getFrameQueueTargetDepth(), counter.presented, counter.skipped);
+}
+
 void MoonlightSession::set_suspended(bool suspended) {
     if (m_suspended == suspended)
         return;
@@ -560,6 +577,7 @@ void MoonlightSession::draw(NVGcontext* vg, int width, int height) {
 #ifdef __SWITCH2__
         if (auto* context = Switch2VulkanContext::current())
             context->videoFrameChanged(consumed);
+        log_latency();
 #endif
 
         const uint64_t now = LiGetMillis();
