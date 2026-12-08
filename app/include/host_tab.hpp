@@ -31,13 +31,14 @@ class HostTab : public brls::Box {
     void pairAgain();
     void pollHost();
     void showUnavailable();
+    void wakeUpHost();
 
     Host host;
     HostState state = HostState::FETCHING;
     uint64_t wakeRequestGeneration = 0;
-    uint64_t canceledWakeRequestGeneration = 0;
 
     brls::RepeatingTimer pollTimer;
     bool polling = false;
     uint64_t reloadGeneration = 0;
+    bool openAppsWhenReady = false;
 };
