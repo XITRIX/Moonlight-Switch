@@ -37,7 +37,7 @@ void merge_host(Host& target, const Host& source) {
         target.remoteAddress = source.remoteAddress;
     if (!source.hostname.empty())
         target.hostname = source.hostname;
-    if (!source.mac.empty())
+    if (is_known_mac(source.mac) || target.mac.empty())
         target.mac = source.mac;
     if (!source.serverCert.empty())
         target.serverCert = source.serverCert;
