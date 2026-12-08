@@ -213,12 +213,7 @@ std::string MbedTLSCryptoManager::public_key_pin(Data cert) {
     size_t base64_size = 0;
 
     if (mbedtls_x509_crt_parse(&x509, cert.bytes(), cert.size() + 1) == 0) {
-#if defined(MBEDTLS_VERSION_MAJOR) && MBEDTLS_VERSION_MAJOR >= 3
-        int size = mbedtls_pk_write_pubkey_der(&x509.MBEDTLS_PRIVATE(pk), der,
-                                               sizeof(der));
-#else
         int size = mbedtls_pk_write_pubkey_der(&x509.pk, der, sizeof(der));
-#endif
         if (size > 0 &&
             _mbedtls_sha256(der + sizeof(der) - size, size, hash) == 0 &&
             mbedtls_base64_encode(base64, sizeof(base64), &base64_size, hash,
