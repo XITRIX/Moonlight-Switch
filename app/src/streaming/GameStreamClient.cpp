@@ -554,9 +554,18 @@ void GameStreamClient::wake_up_host(const Host& host,
         SERVER_DATA connectedServer{};
 
         for (int attempt = 0; attempt < WAKE_POLL_ATTEMPTS; attempt++) {
-            if (connect_to_addresses_sync(host.connection_addresses(),
-                                          host.serverCert, connectedAddress,
-                                          connectedServer, error) == GS_OK) {
+            const int status = connect_to_addresses_sync(
+                host.connection_addresses(), host.serverCert, connectedAddress,
+                connectedServer, error);
+            if (status == GS_CERT_MISMATCH) {
+                brls::sync([callback] {
+                    callback(GSResult<bool>::failure("host/cert_changed"_i18n,
+                                                     GS_CERT_MISMATCH));
+                });
+                return;
+            }
+
+            if (status == GS_OK) {
                 auto& client = GameStreamClient::instance();
                 client.cache_server_data(connectedAddress, connectedServer);
                 client.m_active_addresses[host_key(host)] = connectedAddress;

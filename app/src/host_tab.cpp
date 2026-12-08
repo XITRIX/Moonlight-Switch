@@ -98,7 +98,8 @@ HostTab::HostTab(const Host& host) : host(host) {
                                 return;
                             }
 
-                            if (result.isSuccess()) {
+                            if (result.isSuccess() ||
+                                result.code() == GS_CERT_MISMATCH) {
                                 reloadHost();
                             } else {
                                 showError("host/wake_up_error"_i18n);
