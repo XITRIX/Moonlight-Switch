@@ -1,5 +1,6 @@
 #include "MoonlightSession.hpp"
 #include "AVFrameHolder.hpp"
+#include "DisplayRefresh.hpp"
 #include "GameStreamClient.hpp"
 #include "InputManager.hpp"
 #include "Settings.hpp"
@@ -8,6 +9,7 @@
 #include <string.h>
 #ifdef __SWITCH2__
 #include "video/Vulkan/Switch2VulkanContext.hpp"
+#include "Switch2Display.hpp"
 #include "Switch2VideoDecoder.hpp"
 #include <switch.h>
 #endif
@@ -293,6 +295,37 @@ void MoonlightSession::audio_renderer_decode_and_play_sample(
 
 // MARK: MoonlightSession
 
+#ifdef __SWITCH__
+// Switch 1 always outputs 60 Hz.
+static int display_refresh_rate() {
+#ifdef __SWITCH2__
+    return switch2RefreshRate();
+#else
+    return 60;
+#endif
+}
+
+#ifdef __SWITCH2__
+// No TV mode gives 120 Hz above 1440p, and a 60 fps stream doesn't need it.
+static bool wants_high_refresh(const STREAM_CONFIGURATION& config) {
+    return config.fps >= 120 && config.height <= 1440;
+}
+#endif
+
+// The refresh rate the app asks the display for. Handheld, borealis always
+// asks for 120 Hz; docked, only for the streams in wants_high_refresh().
+static int asked_refresh_rate(const STREAM_CONFIGURATION& config) {
+#ifdef __SWITCH2__
+    if (appletGetOperationMode() == AppletOperationMode_Handheld ||
+        wants_high_refresh(config))
+        return 120;
+#else
+    (void)config;
+#endif
+    return 60;
+}
+#endif
+
 static void stream_size(int& w, int& h) {
     int resolution = Settings::instance().resolution();
     h = resolution;
@@ -340,7 +373,7 @@ void MoonlightSession::start(ServerCallback<bool> callback, bool is_sunshine) {
     m_config.fps = Settings::instance().fps();
 #ifdef __SWITCH2__
     if (auto* context = Switch2VulkanContext::current())
-        context->setDockedHighRefresh(m_config.fps >= 120 && m_config.height <= 1440);
+        context->setDockedHighRefresh(wants_high_refresh(m_config));
     m_config.colorSpace = COLORSPACE_REC_709;
     m_config.colorRange = COLOR_RANGE_LIMITED;
 #endif
@@ -412,6 +445,37 @@ void MoonlightSession::start(ServerCallback<bool> callback, bool is_sunshine) {
         m_audio_callbacks.capabilities = m_audio_renderer->capabilities();
     }
 
+#ifdef __SWITCH__
+    launch_at_display_rate(callback, m_config.fps, LiGetMillis());
+#else
+    launch(callback);
+#endif
+}
+
+#ifdef __SWITCH__
+// Frames above the refresh rate are dropped on the console, so ask for no
+// more. A display that was just asked for 120 Hz gets a moment to switch.
+void MoonlightSession::launch_at_display_rate(ServerCallback<bool> callback,
+                                              int fps, uint64_t since_ms) {
+    const int refresh = display_refresh_rate();
+    if (DisplayRefresh::settling(fps, refresh, asked_refresh_rate(m_config),
+                                 LiGetMillis() - since_ms)) {
+        brls::delay(20, [generation = m_generation, callback, fps, since_ms] {
+            if (m_active_session && m_active_session->m_generation == generation &&
+                !m_active_session->m_stop_requested)
+                m_active_session->launch_at_display_rate(callback, fps, since_ms);
+        });
+        return;
+    }
+
+    m_config.fps = DisplayRefresh::streamFps(fps, refresh);
+    brls::Logger::info("MoonlightSession: requesting {} fps for {} fps setting, display at {} Hz",
+                       m_config.fps, fps, refresh);
+    launch(callback);
+}
+#endif
+
+void MoonlightSession::launch(ServerCallback<bool> callback) {
     GameStreamClient::instance().start(
         m_address, m_config, m_app_id, [this, callback](auto result) {
             if (result.isSuccess()) {
