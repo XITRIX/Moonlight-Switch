@@ -236,7 +236,8 @@ void AddHostTab::connectHost(const Host& found) {
                     pairedHost.hostname = result.value().hostname;
                     pairedHost.mac = result.value().mac;
 
-                    if (result.value().paired) {
+                    // Without a saved certificate, pair again to get one
+                    if (result.value().paired && !host.serverCert.empty()) {
                         showAlert("add_host/paired_error"_i18n, [pairedHost] {
                             Settings::instance().add_host(pairedHost);
                             MainTabs::getInstanse()->refillTabs();

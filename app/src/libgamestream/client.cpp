@@ -257,11 +257,6 @@ int gs_pair(PSERVER_DATA server, char* pin, const std::atomic_bool* cancelled) {
     std::string result;
     char url[4096];
 
-    if (server->paired) {
-        gs_set_error("Already paired");
-        return GS_WRONG_STATE;
-    }
-
     if (server->currentGame != 0) {
         gs_set_error(
             "The computer is currently in a game. You must close the game "
