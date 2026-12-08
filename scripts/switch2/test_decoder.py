@@ -403,6 +403,16 @@ int main() {
  }
  reset();
  {
+  // AMD codes 1080p AV1 as 1082 rows: decoded frames taller than the stream are cropped.
+  Switch2VideoDecoder d;assert(d.setup(VIDEO_FORMAT_AV1_MAIN8,16,14,60,nullptr,0)==0);
+  auto u=unit();u.bufferList=&picture;u.fullLength=sizeof pic;
+  assert(d.submit_decode_unit(&u)==DR_OK && copies==1 && closes==0);
+  auto& q=AVFrameHolder::instance();assert(q.queued.size()==1);
+  assert(q.queued[0]->width==16 && q.queued[0]->height==14);
+  assert(q.queued[0]->data[0][13*32]==23 && q.queued[0]->data[1][6*32]==128);
+ }
+ reset();
+ {
   Switch2VideoDecoder d;createError=0x99;
   assert(d.setup(VIDEO_FORMAT_AV1_MAIN8,16,16,60,nullptr,0)==0 && creates==1);
   createError=0;auto u=unit();u.bufferList=&picture;u.fullLength=sizeof pic;

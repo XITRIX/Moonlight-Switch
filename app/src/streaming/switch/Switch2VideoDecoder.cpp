@@ -199,15 +199,19 @@ bool Switch2VideoDecoder::drain(uint64_t timeout)
         const uint64_t ready = LiGetMicroseconds();
         AVFrame* output = nullptr;
         bool copied     = false;
-        if (frame.width > 0 && frame.height > 0 && !(frame.width & 1) && !(frame.height & 1)
-            && frame.width <= unsigned(m_width) && frame.height <= unsigned(m_height))
+        // AMD's AV1 encoder codes 1080p as 1082 rows, so a decoded frame can be
+        // taller than the stream. Show the stream size; the extra rows are padding.
+        VideoFrame visible = frame;
+        visible.width      = std::min(frame.width, unsigned(m_width));
+        visible.height     = std::min(frame.height, unsigned(m_height));
+        if (visible.width > 0 && visible.height > 0 && !(visible.width & 1) && !(visible.height & 1))
         {
             output = AVFrameHolder::instance().acquireWriteFrame();
             if (output)
             {
                 output->format      = AV_PIX_FMT_NV12;
-                output->width       = frame.width;
-                output->height      = frame.height;
+                output->width       = visible.width;
+                output->height      = visible.height;
                 output->color_range = AVCOL_RANGE_MPEG;
                 output->colorspace  = AVCOL_SPC_BT709;
                 output->pts         = frame.timestamp_ns;
@@ -218,7 +222,7 @@ bool Switch2VideoDecoder::drain(uint64_t timeout)
                 else if (av_frame_get_buffer(output, 32) >= 0)
                 {
                     // This is hardware decode with copy-back, not zero-copy GPU interop.
-                    rc     = videoDecoderCopyFrame(&m_pool->decoder, &frame, output->data[0], output->linesize[0],
+                    rc     = videoDecoderCopyFrame(&m_pool->decoder, &visible, output->data[0], output->linesize[0],
                         output->data[1], output->linesize[1]);
                     copied = R_SUCCEEDED(rc);
                 }
