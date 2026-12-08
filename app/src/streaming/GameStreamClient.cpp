@@ -159,8 +159,8 @@ int connect_to_addresses_sync(const std::vector<std::string>& addresses,
             return GS_OK;
         }
 
-        // Another address failing must not hide a changed certificate
-        if (result == GS_CERT_MISMATCH) {
+        // Another address failing must not hide a certificate error
+        if (result == GS_CERT_MISMATCH || result == GS_CERT_UNCHECKED) {
             continue;
         }
 
