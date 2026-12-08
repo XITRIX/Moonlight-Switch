@@ -87,9 +87,10 @@
         "submit": "Done"
     },
     "host": {
-        "cert_changed": "The host's certificate has changed\nRemove this host and pair it again",
+        "cert_changed": "The host's certificate has changed\nPair it again to keep using it",
         "connect": "Connect",
         "fetching": "Fetching...",
+        "pair_again": "Pair again",
         "ready": "Ready",
         "rename": "Rename",
         "rename_title": "Rename host",

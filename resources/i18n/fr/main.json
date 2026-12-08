@@ -87,9 +87,10 @@
         "submit": "Terminé"
     },
     "host": {
-        "cert_changed": "Le certificat de l'hôte a changé\nSupprimez cet hôte et refaites l'appairage",
+        "cert_changed": "Le certificat de l'hôte a changé\nRefaites l'appairage pour continuer à l'utiliser",
         "connect": "Se connecter",
         "fetching": "Récupération...",
+        "pair_again": "Refaire l'appairage",
         "ready": "Prêt",
         "rename": "Renommer",
         "rename_title": "Renommer l'hôte",

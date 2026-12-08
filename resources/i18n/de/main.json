@@ -87,9 +87,10 @@
         "submit": "Done"
     },
     "host": {
-        "cert_changed": "Das Zertifikat des Hosts hat sich geändert\nEntfernen Sie diesen Host und koppeln Sie ihn erneut",
+        "cert_changed": "Das Zertifikat des Hosts hat sich geändert\nKoppeln Sie ihn erneut, um ihn weiter zu verwenden",
         "connect": "Verbinden",
         "fetching": "Wird abgerufen...",
+        "pair_again": "Erneut koppeln",
         "ready": "Bereit",
         "rename": "Umbenennen",
         "rename_title": "Host umbenennen",

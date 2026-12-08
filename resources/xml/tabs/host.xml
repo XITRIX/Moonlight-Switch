@@ -25,6 +25,9 @@
                 
             <brls:DetailCell
                 id="connect"/>
+
+            <brls:DetailCell
+                id="pair"/>
                 
             <brls:DetailCell
                 id="remove"

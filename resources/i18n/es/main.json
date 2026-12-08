@@ -87,9 +87,10 @@
         "submit": "Done"
     },
     "host": {
-        "cert_changed": "El certificado del host ha cambiado\nElimina este host y vuelve a emparejarlo",
+        "cert_changed": "El certificado del host ha cambiado\nVuelve a emparejarlo para seguir usándolo",
         "connect": "Conectar",
         "fetching": "Buscando...",
+        "pair_again": "Volver a emparejar",
         "ready": "Listo",
         "rename": "Renombrar",
         "rename_title": "Renombrar host",

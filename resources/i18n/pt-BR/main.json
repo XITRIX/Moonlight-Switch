@@ -87,9 +87,10 @@
         "submit": "Done"
     },
     "host": {
-        "cert_changed": "O certificado do host mudou\nRemova este host e pareie-o novamente",
+        "cert_changed": "O certificado do host mudou\nPareie-o novamente para continuar usando",
         "connect": "Conectar",
         "fetching": "Buscando...",
+        "pair_again": "Parear novamente",
         "ready": "Pronto",
         "rename": "Renomear",
         "rename_title": "Renomear host",
