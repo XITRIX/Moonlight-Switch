@@ -281,13 +281,14 @@ void AddHostTab::connectHost(const Host& host) {
                                 return;
                             }
                             countdown->stop();
-                            dialog->dismiss([result, pairedHost]() mutable {
+                            dialog->dismiss([result, pairedHost]() {
                                 if (result.isSuccess()) {
-                                    pairedHost.serverCert =
+                                    Host saved = pairedHost;
+                                    saved.serverCert =
                                         GameStreamClient::instance()
-                                            .server_data(pairedHost)
+                                            .server_data(saved)
                                             .serverCert;
-                                    Settings::instance().add_host(pairedHost);
+                                    Settings::instance().add_host(saved);
                                     MainTabs::getInstanse()->refillTabs();
                                     AddHostTab::startSearching();
                                 } else {
