@@ -113,6 +113,9 @@ struct Switch2VulkanContext {
     void setDockedHighRefresh(bool enabled){dockedHighRefresh=enabled;}
     bool dockedHighRefresh=false;
 };
+struct Switch2VideoDecoder {
+    static bool smoothMotion(){return false;}
+};
 void LiStopConnection(){
     assert(std::this_thread::get_id()==mainThread);events.push_back("stop");
 }

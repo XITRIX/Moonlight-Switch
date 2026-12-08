@@ -172,6 +172,7 @@
         "power_auto": "自動",
         "power_battery_saver": "省電",
         "power_performance": "效能",
+        "smooth_motion": "平滑動態（掌機模式）",
         "quality": "串流質量 (更高的質量需要CPU超頻)",
         "request_hdr": "Request HDR Video",
         "resolution": "解析度",

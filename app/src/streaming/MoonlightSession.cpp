@@ -567,9 +567,10 @@ void MoonlightSession::draw(NVGcontext* vg, int width, int height) {
         const auto counter = AVFrameHolder::instance().getFrameCounter();
         if (counter.second != m_logged_counter_second) {
             m_logged_counter_second = counter.second;
-            brls::Logger::info("SWITCH2_PACING: presented={} skipped={} spacingSd={:.2f}ms spacingMax={:.2f}ms captureSkips={} queue={}",
-                counter.presented, counter.skipped, counter.spacingSdMs, counter.spacingMaxMs,
-                counter.captureSkips, AVFrameHolder::instance().getFrameQueueSize());
+            brls::Logger::info("SWITCH2_PACING: smooth={} presented={} skipped={} spacingSd={:.2f}ms spacingMax={:.2f}ms captureSkips={} queue={}",
+                Switch2VideoDecoder::smoothMotion() ? "on" : "off", counter.presented, counter.skipped,
+                counter.spacingSdMs, counter.spacingMaxMs, counter.captureSkips,
+                AVFrameHolder::instance().getFrameQueueSize());
         }
 #endif
 

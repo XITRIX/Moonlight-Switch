@@ -408,8 +408,11 @@ SettingsTab::SettingsTab() {
                        [](int selected) {
                            Settings::instance().set_power_profile((PowerProfile)selected);
                        });
+    smoothMotion->init("settings/smooth_motion"_i18n, Settings::instance().smooth_motion(),
+                       [](bool value) { Settings::instance().set_smooth_motion(value); });
 #else
     powerProfile->removeFromSuperView(true);
+    smoothMotion->removeFromSuperView(true);
 #endif
 
 #if defined(__PSV__)

@@ -172,6 +172,7 @@
         "power_auto": "자동",
         "power_battery_saver": "배터리 절약",
         "power_performance": "성능",
+        "smooth_motion": "부드러운 움직임 (휴대 모드)",
         "quality": "품질 (설정이 높을수록 CPU 오버클럭 필요)",
         "request_hdr": "HDR 비디오 요청",
         "resolution": "해상도",
