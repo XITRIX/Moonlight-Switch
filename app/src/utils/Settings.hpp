@@ -107,6 +107,7 @@ class Settings : public Singleton<Settings> {
 
     void add_host(const Host& host);
     void remove_host(const Host& host);
+    [[nodiscard]] std::string server_cert(const Host& host) const;
 
     void add_favorite(const Host& host, const App& app);
     void remove_favorite(const Host& host, int app_id);

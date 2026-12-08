@@ -218,11 +218,15 @@ void AddHostTab::stopSearchHost() {
 #endif
 }
 
-void AddHostTab::connectHost(const Host& host) {
+void AddHostTab::connectHost(const Host& found) {
     pauseSearching();
 
     Dialog* loaderView = createLoadingDialog("add_host/try_connect"_i18n);
     loaderView->open();
+
+    // A saved host keeps its pin when it is added again
+    Host host = found;
+    host.serverCert = Settings::instance().server_cert(found);
 
     GameStreamClient::instance().connect(
         host, [this, loaderView, host](const GSResult<SERVER_DATA>& result) {
