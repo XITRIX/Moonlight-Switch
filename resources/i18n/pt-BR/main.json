@@ -121,6 +121,8 @@
     "settings": {
         "audio_backend": "Audio driver",
         "av1": "AV1 (Experimental)",
+        "bitrate_adaptive": "Reduzir com conexão ruim",
+        "bitrate_auto": "Automático",
         "buttons": {
             "chat": "Bate-papo (C)",
             "home": "Home",
@@ -202,6 +204,8 @@
         "zero_threads": "0 (Não usar threads)"
     },
     "streaming": {
+        "bitrate_lowered": "Conexão ruim, reduzindo a taxa de bits",
+        "bitrate_restored": "Conexão estável, restaurando a taxa de bits",
         "connection": "Conexão",
         "disconnect": "Desconectar",
         "esc": "Botão ESC",
@@ -210,6 +214,7 @@
         "logout": "Deslogar",
         "mouse_input": "Entrar no modo de mouse",
         "mouse_speed": "Aceleração do mouse",
+        "network_cant_keep_up": "Sua rede não está dando conta. Verifique a conexão ou reduza a taxa de bits.",
         "options": "Opções",
         "oversize_keyframes": "Os quadros-chave do host são grandes demais para o decodificador. Reduza a taxa de bits.",
         "show_logs": "Mostrar logs",
