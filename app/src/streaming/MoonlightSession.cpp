@@ -1,5 +1,6 @@
 #include "MoonlightSession.hpp"
 #include "AVFrameHolder.hpp"
+#include "BitrateAdapter.hpp"
 #include "GameStreamClient.hpp"
 #include "InputManager.hpp"
 #include "Settings.hpp"
@@ -43,9 +44,11 @@ void MoonlightSession::set_provider(
     m_provider = provider;
 }
 
-MoonlightSession::MoonlightSession(const std::string& address, int app_id) {
+MoonlightSession::MoonlightSession(const std::string& address, int app_id,
+                                   const AppStreamOptions& options) {
     m_address = address;
     m_app_id = app_id;
+    m_options = options;
     m_active_session = this;
     m_generation = ++m_session_generation;
 
@@ -293,10 +296,9 @@ void MoonlightSession::audio_renderer_decode_and_play_sample(
 
 // MARK: MoonlightSession
 
-static void stream_size(int& w, int& h) {
-    int resolution = Settings::instance().resolution();
-    h = resolution;
-    w = h * 16 / 9;
+void MoonlightSession::stream_resolution(int resolution, int* width, int* height) {
+    int h = resolution;
+    int w = h * 16 / 9;
     if (resolution == -1) {
 #ifdef __SWITCH2__
         u32 nativeWidth = Application::windowWidth, nativeHeight = Application::windowHeight;
@@ -325,6 +327,9 @@ static void stream_size(int& w, int& h) {
     if ((w & 1) == 1) {
         w += 1;
     }
+
+    *width = w;
+    *height = h;
 }
 
 void MoonlightSession::start(ServerCallback<bool> callback, bool is_sunshine) {
@@ -333,11 +338,14 @@ void MoonlightSession::start(ServerCallback<bool> callback, bool is_sunshine) {
     m_is_terminated = false;
     m_termination_error = 0;
     m_display_size_changed_ms = 0;
+    m_connection_status_is_poor = false;
 
     LiInitializeStreamConfiguration(&m_config);
 
-    stream_size(m_config.width, m_config.height);
-    m_config.fps = Settings::instance().fps();
+    const auto& settings = Settings::instance();
+    stream_resolution(m_options.resolution.value_or(settings.resolution()),
+                      &m_config.width, &m_config.height);
+    m_config.fps = m_options.fps.value_or(settings.fps());
 #ifdef __SWITCH2__
     if (auto* context = Switch2VulkanContext::current())
         context->setDockedHighRefresh(m_config.fps >= 120 && m_config.height <= 1440);
@@ -347,10 +355,15 @@ void MoonlightSession::start(ServerCallback<bool> callback, bool is_sunshine) {
     m_config.audioConfiguration = AUDIO_CONFIGURATION_STEREO;
     m_config.packetSize = 1392;
     m_config.streamingRemotely = STREAM_CFG_AUTO;
-    m_config.bitrate = Settings::instance().bitrate();
+    const int bitrate = m_options.bitrate.value_or(settings.bitrate_auto() ? 0 : settings.bitrate());
+    m_config.bitrate = bitrate == 0
+        ? BitrateAdapter::scaled_bitrate(
+              Settings::default_bitrate(m_config.width, m_config.height, m_config.fps),
+              m_bitrate_scale)
+        : bitrate;
     m_config.encryptionFlags = m_is_sunshine ? ENCFLG_ALL : ENCFLG_VIDEO;
 
-    switch (Settings::instance().video_codec()) {
+    switch (m_options.codec.value_or(settings.video_codec())) {
     case H264:
         m_config.supportedVideoFormats = VIDEO_FORMAT_H264;
         break;
@@ -492,14 +505,21 @@ void MoonlightSession::restart() {
     }, m_is_sunshine);
 }
 
+bool MoonlightSession::bitrate_auto() const {
+    if (m_options.bitrate)
+        return *m_options.bitrate == 0;
+    return Settings::instance().bitrate_auto();
+}
+
 void MoonlightSession::follow_display_size() {
     // With the Native resolution the stream follows the display, so docking
     // or undocking reconnects at the new size once it has settled.
-    if (Settings::instance().resolution() != -1)
+    const int resolution = m_options.resolution.value_or(Settings::instance().resolution());
+    if (resolution != -1)
         return;
 
     int width, height;
-    stream_size(width, height);
+    stream_resolution(resolution, &width, &height);
     if (width == m_config.width && height == m_config.height) {
         m_display_size_changed_ms = 0;
         return;

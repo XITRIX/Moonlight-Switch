@@ -42,6 +42,10 @@
         "try_connect": "嘗試連接到目前主機"
     },
     "app_list": {
+        "options": "串流選項",
+        "options_default": "預設 ({})",
+        "options_note": "這些設定僅適用於 {}",
+        "options_reset": "重設",
         "reload_app_list": "重新載入",
         "run_current": "啟動目前應用程式",
         "running": "啟動中",
@@ -121,6 +125,8 @@
     "settings": {
         "audio_backend": "音頻驅動",
         "av1": "AV1 (實驗性)",
+        "bitrate_adaptive": "連線不佳時降低",
+        "bitrate_auto": "自動",
         "buttons": {
             "chat": "聊天（C）",
             "home": "Home",
@@ -202,6 +208,8 @@
         "zero_threads": "0（不使用執行緒）"
     },
     "streaming": {
+        "bitrate_lowered": "連線不佳，正在降低位元率",
+        "bitrate_restored": "連線已穩定，正在恢復位元率",
         "connection": "連接選項",
         "disconnect": "斷開連接",
         "esc": "ESC按鍵",

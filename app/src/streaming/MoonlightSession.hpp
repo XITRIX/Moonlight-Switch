@@ -15,17 +15,24 @@ class MoonlightSession {
     static void
     set_provider(MoonlightSessionDecoderAndRenderProvider* provider);
 
-    MoonlightSession(const std::string& address, int app_id);
+    MoonlightSession(const std::string& address, int app_id,
+                     const AppStreamOptions& options = {});
     ~MoonlightSession();
 
     static MoonlightSession* activeSession();
     static void requestRestart();
+
+    // The stream size a resolution setting asks for, with Native resolved.
+    static void stream_resolution(int resolution, int* width, int* height);
 
     void start(ServerCallback<bool> callback, bool is_sunshine);
     void stop(int terminate_app);
     void set_address(const std::string& address) { m_address = address; }
 
     void restart();
+
+    // Applies to the Automatic bitrate from the next connection on.
+    void set_bitrate_scale(float scale) { m_bitrate_scale = scale; }
 
     void draw(NVGcontext* vg, int width, int height);
 
@@ -41,6 +48,8 @@ class MoonlightSession {
     bool connection_status_is_poor() const {
         return m_connection_status_is_poor;
     }
+
+    bool bitrate_auto() const;
 
     bool use_hdr() const {
         return m_use_hdr;
@@ -86,6 +95,7 @@ class MoonlightSession {
 
     std::string m_address;
     int m_app_id;
+    AppStreamOptions m_options;
     bool m_is_sunshine = false;
     STREAM_CONFIGURATION m_config;
     CONNECTION_LISTENER_CALLBACKS m_connection_callbacks;
@@ -102,6 +112,7 @@ class MoonlightSession {
     uint64_t m_generation = 0;
     int m_termination_error = 0;
     bool m_connection_status_is_poor = false;
+    float m_bitrate_scale = 1.0f;
     bool m_suspended = false;
     bool m_invalidate_renderer_pending = false;
     bool m_restart_pending = false;

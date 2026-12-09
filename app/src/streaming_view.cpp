@@ -109,7 +109,8 @@ StreamingView::StreamingView(const Host& host, const AppInfo& app) : host(host),
     keyboardHolder->setAlignItems(AlignItems::STRETCH);
     addView(keyboardHolder);
 
-    session = new MoonlightSession(host.preferred_address(), app.app_id);
+    session = new MoonlightSession(host.preferred_address(), app.app_id,
+                                   Settings::instance().app_options(host, app.app_id));
 
 #ifdef PLATFORM_TVOS
         updatePreferredDisplayMode(true);
@@ -375,6 +376,7 @@ void StreamingView::draw(NVGcontext* vg, float x, float y, float width,
     handleDisconnectCombo();
     if (terminated)
         return;
+    updateBitrateAdapter();
     handleOverlayCombo();
     handleMouseInputCombo();
 
@@ -516,6 +518,34 @@ void StreamingView::updateClocks() {
                   session->session_stats()->video_decode_stats.network_dropped_frames);
 }
 #endif
+
+void StreamingView::updateBitrateAdapter() {
+    if (!session->bitrate_auto() || !Settings::instance().bitrate_adaptive())
+        return;
+
+    if (!session->is_active()) {
+        bitrateAdapter.restartWindow();
+        return;
+    }
+
+    const auto now = std::chrono::steady_clock::now();
+    if (now - bitrateSampleTime < std::chrono::seconds(1))
+        return;
+    bitrateSampleTime = now;
+
+    auto change = bitrateAdapter.update(session->connection_status_is_poor());
+    if (change == BitrateAdapter::Change::NONE)
+        return;
+
+    brls::Logger::info("StreamingView: {} bitrate, scale {}",
+                       change == BitrateAdapter::Change::LOWER ? "lowering" : "restoring",
+                       bitrateAdapter.scale());
+    brls::Application::notify(change == BitrateAdapter::Change::LOWER
+                                  ? "streaming/bitrate_lowered"_i18n
+                                  : "streaming/bitrate_restored"_i18n);
+    session->set_bitrate_scale(bitrateAdapter.scale());
+    session->restart();
+}
 
 std::string StreamingView::buildStatsText() {
     auto stats = session->session_stats();

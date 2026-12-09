@@ -42,6 +42,10 @@
         "try_connect": "Connexion à l'hôte en cours..."
     },
     "app_list": {
+        "options": "Options de streaming",
+        "options_default": "Par défaut ({})",
+        "options_note": "Ces choix s'appliquent uniquement à {}",
+        "options_reset": "Réinitialiser",
         "reload_app_list": "Recharger",
         "run_current": "Exécuter l'application",
         "running": "En cours d'exécution",
@@ -121,6 +125,8 @@
     "settings": {
         "audio_backend": "Driver audio",
         "av1": "AV1 (Expérimental)",
+        "bitrate_adaptive": "Réduire si la connexion est mauvaise",
+        "bitrate_auto": "Automatique",
         "buttons": {
             "chat": "Chat (C)",
             "home": "Home",
@@ -202,6 +208,8 @@
         "zero_threads": "0 (pas de threads)"
     },
     "streaming": {
+        "bitrate_lowered": "Mauvaise connexion, baisse du débit",
+        "bitrate_restored": "Connexion stable, rétablissement du débit",
         "connection": "Connexion",
         "disconnect": "Déconnecter",
         "esc": "Esc",
