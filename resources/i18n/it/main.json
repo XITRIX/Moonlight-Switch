@@ -87,19 +87,23 @@
         "submit": "Done"
     },
     "host": {
-        "cert_changed": "Il certificato dell'host è cambiato\nRimuovi questo host e associalo di nuovo",
+        "cert_changed": "Il certificato dell'host è cambiato\nAssocialo di nuovo per continuare a usarlo",
         "connect": "Connetti",
         "fetching": "Ottenimento...",
+        "pair_again": "Associa di nuovo",
         "ready": "Pronto",
         "rename": "Rinomina",
         "rename_title": "Rinomina host",
         "remove_message": "Sei sicuro di voler rimuovere questo host?",
         "status": "Stato",
         "unable": "Impossibile",
+        "unverified": "Questo host è stato associato prima che il suo certificato venisse salvato, quindi non viene verificato\nAssocialo di nuovo per risolvere",
         "wait": "Attendi...",
         "wake_up": "Risveglia",
         "wake_up_error": "Impossibile risvegliare l'host",
-        "wake_up_message": "Inviando messaggio di risveglio"
+        "wake_up_message": "Inviando messaggio di risveglio",
+        "wake_up_timeout": "L'host non ha risposto entro {} secondi. Verifica che Wake-on-LAN sia attivo nel BIOS e nelle impostazioni della scheda di rete.",
+        "wake_up_waiting": "Risveglio dell'host... {} s"
     },
     "mapping_layout_editor": {
         "remove": "Rimuovi layout",

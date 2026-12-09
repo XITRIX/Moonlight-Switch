@@ -20,6 +20,9 @@ class AddHostTab : public brls::Box
 
     static brls::View* create();
 
+    // Pairs with a new PIN and saves the host with the certificate it vouches for
+    static void pairHost(const Host& host, const std::function<void()>& finished);
+
   private:
     void findHost();
     void stopSearchHost();

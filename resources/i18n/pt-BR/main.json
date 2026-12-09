@@ -87,19 +87,23 @@
         "submit": "Done"
     },
     "host": {
-        "cert_changed": "O certificado do host mudou\nRemova este host e pareie-o novamente",
+        "cert_changed": "O certificado do host mudou\nPareie-o novamente para continuar usando",
         "connect": "Conectar",
         "fetching": "Buscando...",
+        "pair_again": "Parear novamente",
         "ready": "Pronto",
         "rename": "Renomear",
         "rename_title": "Renomear host",
         "remove_message": "Tem certeza que deseja remover esse host?",
         "status": "Status",
         "unable": "Impossível",
+        "unverified": "Este host foi pareado antes de seu certificado ser salvo, então ele não é verificado\nPareie-o novamente para corrigir isso",
         "wait": "Aguarde...",
         "wake_up": "Despertar",
         "wake_up_error": "Não foi possível despertar o host",
-        "wake_up_message": "Despertando"
+        "wake_up_message": "Despertando",
+        "wake_up_timeout": "O host não respondeu em {} segundos. Verifique se o Wake-on-LAN está ativado na BIOS e nas configurações do adaptador de rede.",
+        "wake_up_waiting": "Despertando o host... {} s"
     },
     "mapping_layout_editor": {
         "remove": "Remover layout",

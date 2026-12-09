@@ -85,7 +85,7 @@ static int load_serverinfo(PSERVER_DATA server, bool https) {
 
     ret = http_request(url, &data, HTTPRequestTimeoutLow, nullptr,
                        server->pinnedKey);
-    if (ret == GS_CERT_MISMATCH) {
+    if (ret == GS_CERT_MISMATCH || ret == GS_CERT_UNCHECKED) {
         goto cleanup;
     } else if (ret != GS_OK) {
         ret = GS_IO_ERROR;
@@ -179,7 +179,8 @@ static int load_server_status(PSERVER_DATA server) {
     // make another request over HTTP if the HTTPS request fails. We can't just use HTTP
     // for everything because it doesn't accurately tell us if we're paired.
     ret = GS_INVALID;
-    for (i = 0; i < 2 && ret != GS_OK && ret != GS_CERT_MISMATCH; i++) {
+    for (i = 0; i < 2 && ret != GS_OK && ret != GS_CERT_MISMATCH &&
+                ret != GS_CERT_UNCHECKED; i++) {
         ret = load_serverinfo(server, i == 0);
     }
 
@@ -255,11 +256,6 @@ int gs_pair(PSERVER_DATA server, char* pin, const std::atomic_bool* cancelled) {
     Data data;
     std::string result;
     char url[4096];
-
-    if (server->paired) {
-        gs_set_error("Already paired");
-        return GS_WRONG_STATE;
-    }
 
     if (server->currentGame != 0) {
         gs_set_error(

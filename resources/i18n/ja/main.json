@@ -87,19 +87,23 @@
         "submit": "Done"
     },
     "host": {
-        "cert_changed": "ホストの証明書が変更されました\nこのホストを削除して、もう一度ペアリングしてください",
+        "cert_changed": "ホストの証明書が変更されました\n引き続き使用するには、もう一度ペアリングしてください",
         "connect": "接続",
         "fetching": "フェッチ中...",
+        "pair_again": "もう一度ペアリング",
         "ready": "準備完了",
         "rename": "名前を変更",
         "rename_title": "ホスト名を変更",
         "remove_message": "このホストを削除してもよろしいですか?",
         "status": "状態",
         "unable": "できません",
+        "unverified": "このホストは証明書が保存される前にペアリングされたため、証明書が確認されていません\nもう一度ペアリングして解決してください",
         "wait": "待機中...",
         "wake_up": "起動",
         "wake_up_error": "ホストを起動することができませんでしたt",
-        "wake_up_message": "起を送信する"
+        "wake_up_message": "起を送信する",
+        "wake_up_timeout": "ホストが {} 秒以内に応答しませんでした。BIOS とネットワークアダプターの設定で Wake-on-LAN が有効になっているか確認してください。",
+        "wake_up_waiting": "ホストを起動中... {} 秒"
     },
     "mapping_layout_editor": {
         "remove": "Remove layout",

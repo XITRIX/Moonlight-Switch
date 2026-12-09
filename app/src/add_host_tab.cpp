@@ -218,11 +218,15 @@ void AddHostTab::stopSearchHost() {
 #endif
 }
 
-void AddHostTab::connectHost(const Host& host) {
+void AddHostTab::connectHost(const Host& found) {
     pauseSearching();
 
     Dialog* loaderView = createLoadingDialog("add_host/try_connect"_i18n);
     loaderView->open();
+
+    // A saved host keeps its pin when it is added again
+    Host host = found;
+    host.serverCert = Settings::instance().server_cert(found);
 
     GameStreamClient::instance().connect(
         host, [this, loaderView, host](const GSResult<SERVER_DATA>& result) {
@@ -232,7 +236,8 @@ void AddHostTab::connectHost(const Host& host) {
                     pairedHost.hostname = result.value().hostname;
                     pairedHost.mac = result.value().mac;
 
-                    if (result.value().paired) {
+                    // Without a saved certificate, pair again to get one
+                    if (result.value().paired && !host.serverCert.empty()) {
                         showAlert("add_host/paired_error"_i18n, [pairedHost] {
                             Settings::instance().add_host(pairedHost);
                             MainTabs::getInstanse()->refillTabs();
@@ -241,66 +246,64 @@ void AddHostTab::connectHost(const Host& host) {
                         return;
                     }
 
-                    auto pin = random_pin();
-                    if (pin.empty()) {
-                        showError("error/unknown_error"_i18n,
-                                  [] { AddHostTab::startSearching(); });
-                        return;
-                    }
-
-                    auto cancelled = std::make_shared<bool>(false);
-                    auto countdown = std::make_shared<brls::RepeatingTimer>();
-                    brls::Dialog* dialog = createLoadingDialog(
-                        "add_host/pair_prefix"_i18n + pin +
-                            "add_host/pair_postfix"_i18n,
-                        [cancelled, countdown] {
-                            *cancelled = true;
-                            countdown->stop();
-                            GameStreamClient::instance().cancel_pair();
-                            AddHostTab::startSearching();
-                        });
-
-                    auto* label = (brls::Label*)dialog->getView("loading_text");
-                    std::string text = label->getFullText();
-                    brls::Time deadline = brls::getCPUTimeUsec() +
-                        (brls::Time)HTTPRequestTimeoutPairing * 1000000;
-                    label->setText(text + "\n" + pin_expires_text(deadline));
-                    countdown->setCallback([label, text, deadline] {
-                        label->setText(text + "\n" + pin_expires_text(deadline));
-                    });
-                    countdown->start(1000);
-                    dialog->open();
-
-                    ASYNC_RETAIN
-                    GameStreamClient::instance().pair(
-                        pairedHost, pin,
-                        [ASYNC_TOKEN, pairedHost, dialog, cancelled,
-                         countdown](const GSResult<bool>& result) {
-                            ASYNC_RELEASE
-                            if (*cancelled) {
-                                return;
-                            }
-                            countdown->stop();
-                            dialog->dismiss([result, pairedHost]() {
-                                if (result.isSuccess()) {
-                                    Host saved = pairedHost;
-                                    saved.serverCert =
-                                        GameStreamClient::instance()
-                                            .server_data(saved)
-                                            .serverCert;
-                                    Settings::instance().add_host(saved);
-                                    MainTabs::getInstanse()->refillTabs();
-                                    AddHostTab::startSearching();
-                                } else {
-                                    showError(result.error(), [] {
-                                        AddHostTab::startSearching();
-                                    });
-                                }
-                            });
-                        });
+                    pairHost(pairedHost, [] { AddHostTab::startSearching(); });
                 } else {
                     showError(result.error(),
                               [] { AddHostTab::startSearching(); });
+                }
+            });
+        });
+}
+
+void AddHostTab::pairHost(const Host& host,
+                          const std::function<void()>& finished) {
+    auto pin = random_pin();
+    if (pin.empty()) {
+        showError("error/unknown_error"_i18n, finished);
+        return;
+    }
+
+    auto cancelled = std::make_shared<bool>(false);
+    auto countdown = std::make_shared<brls::RepeatingTimer>();
+    brls::Dialog* dialog = createLoadingDialog(
+        "add_host/pair_prefix"_i18n + pin + "add_host/pair_postfix"_i18n,
+        [cancelled, countdown, finished] {
+            *cancelled = true;
+            countdown->stop();
+            GameStreamClient::instance().cancel_pair();
+            finished();
+        });
+
+    auto* label = (brls::Label*)dialog->getView("loading_text");
+    std::string text = label->getFullText();
+    brls::Time deadline = brls::getCPUTimeUsec() +
+        (brls::Time)HTTPRequestTimeoutPairing * 1000000;
+    label->setText(text + "\n" + pin_expires_text(deadline));
+    countdown->setCallback([label, text, deadline] {
+        label->setText(text + "\n" + pin_expires_text(deadline));
+    });
+    countdown->start(1000);
+    dialog->open();
+
+    GameStreamClient::instance().pair(
+        host, pin,
+        [host, dialog, cancelled, countdown,
+         finished](const GSResult<bool>& result) {
+            if (*cancelled) {
+                return;
+            }
+            countdown->stop();
+            dialog->dismiss([result, host, finished]() {
+                if (result.isSuccess()) {
+                    Host saved = host;
+                    saved.serverCert = GameStreamClient::instance()
+                                           .server_data(saved)
+                                           .serverCert;
+                    Settings::instance().add_host(saved);
+                    MainTabs::getInstanse()->refillTabs();
+                    finished();
+                } else {
+                    showError(result.error(), finished);
                 }
             });
         });
