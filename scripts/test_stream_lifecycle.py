@@ -39,7 +39,12 @@ static const auto mainThread = std::this_thread::get_id();
 static std::vector<std::string> events;
 static int starts=0, draws=0;
 namespace brls {
-struct Logger { template<class... T> static void info(T...) {} };
+static int latencyLines=0;
+struct Logger {
+    template<class... T> static void info(const char* format,T...) {
+        latencyLines+=std::string(format).rfind("SWITCH2_LATENCY",0)==0;
+    }
+};
 static std::mutex queueMutex;
 static std::vector<std::function<void()>> queue;
 void sync(std::function<void()> fn) {
@@ -51,7 +56,8 @@ void drain() {
     for(auto& fn:pending)fn();
 }
 }
-struct VideoDecodeStats {};
+struct VideoDecodeStats {float current_receive_time=0,current_decoder_delay=0,current_decoding_time=0;};
+struct FrameCounter {uint64_t second=0;size_t presented=0,skipped=0;double latencyMs=-1.0;};
 struct VideoRenderStats {};
 struct NVGcontext {};
 struct AVFrame {};
@@ -100,6 +106,10 @@ struct AVFrameHolder {
     template<class F> void get(F fn,bool* consumed){
         AVFrame f;*consumed=true;fn(&f);
     }
+    FrameCounter counter;
+    FrameCounter getFrameCounter()const{return counter;}
+    size_t getFrameQueueSize()const{return 1;}
+    size_t getFrameQueueTargetDepth()const{return 2;}
 };
 struct Switch2VulkanContext {
     static Switch2VulkanContext* current(){static Switch2VulkanContext c;return &c;}
@@ -155,6 +165,13 @@ int main() {
     assert((events==std::vector<std::string>{"invalidate","stop"}));
     assert(starts==2);s->stop(false);assert(events.size()==2);
     s->draw(nullptr,1280,720);assert(draws==3);
+    s->m_is_active=true;auto& counter=AVFrameHolder::instance().counter;
+    counter={1,60,0,-1.0};s->draw(nullptr,1280,720);
+    counter={2,60,0,40.0};s->draw(nullptr,1280,720);s->draw(nullptr,1280,720);
+#ifdef __SWITCH2__
+    assert(brls::latencyLines==1); // one line per counter second, none before a latency sample
+#endif
+    s->m_is_active=false;
     Switch2VulkanContext::current()->dockedHighRefresh=true;
     delete s;
 #ifdef __SWITCH2__
@@ -416,6 +433,7 @@ def main():
         "void MoonlightSession::restart()",
         "void MoonlightSession::set_suspended(",
         "void MoonlightSession::draw(",
+        "void MoonlightSession::log_latency(",
     )
     harness = FIXTURE + "\n#define private public\n" + header
     harness += "\n#undef private\n" + globals_
