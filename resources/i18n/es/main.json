@@ -121,6 +121,8 @@
     "settings": {
         "audio_backend": "Audio driver",
         "av1": "AV1 (Experimental)",
+        "bitrate_adaptive": "Reducir con mala conexión",
+        "bitrate_auto": "Automático",
         "buttons": {
             "chat": "Chat (C)",
             "home": "Home",
@@ -202,9 +204,12 @@
         "zero_threads": "0 (No usar threads)"
     },
     "streaming": {
+        "bitrate_lowered": "Conexión deficiente, bajando la tasa de bits",
+        "bitrate_restored": "Conexión estable, restaurando la tasa de bits",
         "connection": "Conexión",
         "disconnect": "Desconectar",
         "esc": "Botón de Escape",
+        "fps_lowered": "La consola no puede mantener esta tasa de fotogramas, cambiando a 60 FPS",
         "input": "Entrada",
         "keys": "Botones",
         "logout": "Cerrar sesión",

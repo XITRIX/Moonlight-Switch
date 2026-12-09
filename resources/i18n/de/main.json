@@ -121,6 +121,8 @@
     "settings": {
         "audio_backend": "Audio driver",
         "av1": "AV1 (Experimentell)",
+        "bitrate_adaptive": "Bei schlechter Verbindung senken",
+        "bitrate_auto": "Automatisch",
         "buttons": {
             "chat": "Chat (C)",
             "home": "Home",
@@ -202,9 +204,12 @@
         "zero_threads": "0 (Keine Threads benutzen)"
     },
     "streaming": {
+        "bitrate_lowered": "Schlechte Verbindung, Bitrate wird gesenkt",
+        "bitrate_restored": "Verbindung stabil, Bitrate wird wiederhergestellt",
         "connection": "Verbindung",
         "disconnect": "Verbindung trennen",
         "esc": "ESC Taste",
+        "fps_lowered": "Die Konsole kommt mit dieser Bildrate nicht mit, wechsle auf 60 FPS",
         "input": "Eingabe",
         "keys": "Tasten",
         "logout": "Logout",

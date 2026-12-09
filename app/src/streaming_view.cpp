@@ -375,6 +375,8 @@ void StreamingView::draw(NVGcontext* vg, float x, float y, float width,
     handleDisconnectCombo();
     if (terminated)
         return;
+    updateFrameRateGuard();
+    updateBitrateAdapter();
     handleOverlayCombo();
     handleMouseInputCombo();
 
@@ -435,6 +437,37 @@ void StreamingView::draw(NVGcontext* vg, float x, float y, float width,
     }
 
     Box::draw(vg, x, y, width, height, style, ctx);
+}
+
+void StreamingView::updateFrameRateGuard() {
+    const auto counter = AVFrameHolder::instance().getFrameCounter();
+    if (session->is_active() && counter.second == frameRateGuardSecond)
+        return;
+
+    // A gap in the seconds, a restarted counter or a reconnect warms up again.
+    const bool next = counter.second == frameRateGuardSecond + 1;
+    frameRateGuardSecond = counter.second;
+    if (!session->is_active() || !next) {
+        frameRateGuard.restartWindow();
+        return;
+    }
+
+    FrameRateGuard::Second second;
+    second.fps = session->requested_config().fps;
+    second.presented = counter.presented;
+    second.skipped = counter.skipped;
+    second.dropped_frames =
+        session->session_stats()->video_decode_stats.network_dropped_frames;
+    second.idr_requests = session->idr_requests();
+    second.pending_frames = LiGetPendingVideoFrames();
+    if (!frameRateGuard.update(second))
+        return;
+
+    brls::Logger::info("StreamingView: {} FPS isn't keeping up, continuing at 60",
+                       second.fps);
+    brls::Application::notify("streaming/fps_lowered"_i18n);
+    session->set_fps_limit(60);
+    session->restart();
 }
 
 static std::string videoFormatName(int format) {
@@ -516,6 +549,47 @@ void StreamingView::updateClocks() {
                   session->session_stats()->video_decode_stats.network_dropped_frames);
 }
 #endif
+
+void StreamingView::updateBitrateAdapter() {
+    if (!Settings::instance().bitrate_auto() ||
+        !Settings::instance().bitrate_adaptive())
+        return;
+
+    if (!session->is_active()) {
+        bitrateAdapter.restartWindow();
+        return;
+    }
+
+    const auto now = std::chrono::steady_clock::now();
+    if (now - bitrateSampleTime < std::chrono::seconds(1))
+        return;
+    bitrateSampleTime = now;
+
+    BitrateAdapter::Second second;
+    second.bitrate = session->bitrate();
+    second.poor = session->connection_status_is_poor();
+    LiGetEstimatedRttInfo(&second.rtt_ms, nullptr);
+    second.dropped_frames =
+        session->session_stats()->video_decode_stats.network_dropped_frames;
+    second.idr_requests = session->idr_requests();
+    second.pending_frames = LiGetPendingVideoFrames();
+    second.fell_behind = FrameRateGuard::fellBehind(
+        session->requested_config().fps,
+        AVFrameHolder::instance().getFrameCounter().presented);
+
+    auto change = bitrateAdapter.update(second);
+    if (change == BitrateAdapter::Change::NONE)
+        return;
+
+    brls::Logger::info("StreamingView: {} bitrate, scale {}",
+                       change == BitrateAdapter::Change::LOWER ? "lowering" : "restoring",
+                       bitrateAdapter.scale());
+    brls::Application::notify(change == BitrateAdapter::Change::LOWER
+                                  ? "streaming/bitrate_lowered"_i18n
+                                  : "streaming/bitrate_restored"_i18n);
+    session->set_bitrate_scale(bitrateAdapter.scale());
+    session->restart();
+}
 
 std::string StreamingView::buildStatsText() {
     auto stats = session->session_stats();
