@@ -41,6 +41,7 @@ class AudrenAudioRenderer : public IAudioRenderer {
     size_t m_dropped_packets = 0;
     std::vector<s16> m_fade;  // start of the first packet dropped since the last one played
     int m_fade_frames = 0;
+    bool m_started = false;
 };
 
 #endif // __SWITCH__
