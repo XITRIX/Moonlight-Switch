@@ -204,16 +204,20 @@
     "streaming": {
         "connection": "Connexion",
         "disconnect": "Déconnecter",
+        "disconnect_hint": "Se déconnecter sans ce menu : {}",
         "esc": "Esc",
+        "hint_hold": "{} (maintenir {} s)",
         "input": "Modes de saisie",
         "keys": "Touches",
         "logout": "Déconnexion",
+        "menu_hint": "Ouvrir ce menu : {}",
         "mouse_input": "Utiliser le mode souris",
         "mouse_speed": "Vitesse de la souris",
         "options": "Options",
         "oversize_keyframes": "Les images clés de l'hôte sont trop grandes pour le décodeur. Réduisez le débit.",
         "show_logs": "Voir les logs",
         "terminate": "Fermer l'application",
+        "terminate_confirm": "Terminer l'application sur le PC ?\n\nToute progression non sauvegardée pourrait être perdue",
         "volume": "Volume"
     },
     "tabs": {
