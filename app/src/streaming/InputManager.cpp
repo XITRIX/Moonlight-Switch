@@ -27,6 +27,9 @@ constexpr uint32_t SUPPORTED_BUTTONS =
     RS_CLK_FLAG | SPECIAL_FLAG;
 constexpr uint16_t CONTROLLER_CAPABILITIES =
     LI_CCAP_RUMBLE | LI_CCAP_TRIGGER_RUMBLE | LI_CCAP_ACCEL | LI_CCAP_GYRO;
+constexpr int ONSCREEN_PAD = GAMEPADS_MAX;
+constexpr int CONTROLLER_SLOTS = GAMEPADS_MAX + 1;
+constexpr uint32_t ONSCREEN_PAD_BUTTONS = SUPPORTED_BUTTONS & ~SPECIAL_FLAG;
 
 float applyStickScrollDeadzone(float axis, float configuredDeadzone) {
     float deadzone = std::fmax(STICK_SCROLL_DEADZONE, configuredDeadzone);
@@ -337,7 +340,7 @@ void MoonlightInputManager::dropInput() {
 
     bool res = true;
     // Drop gamepad state
-    for (short i = 0; i < GAMEPADS_MAX; i++) {
+    for (short i = 0; i < CONTROLLER_SLOTS; i++) {
         if (announcedControllers & (1 << i))
             res &= LiSendMultiControllerEvent(i, announcedControllers, 0, 0, 0,
                                               0, 0, 0, 0) == 0;
@@ -345,6 +348,7 @@ void MoonlightInputManager::dropInput() {
 
     // Drop touchscreen mouse state
     LiSendMouseButtonEvent(BUTTON_ACTION_RELEASE,BUTTON_MOUSE_LEFT);
+    mouseTouchId.reset();
 
     // Drop touchscreen state
     for (auto id: activeTouchIDs) {
@@ -572,25 +576,29 @@ void MoonlightInputManager::handleControllers(bool specialKey) {
     const short connected = connectedControllers();
     // Player 1 stays on the host, so a game keeps its pad while controllers
     // are swapped.
-    const short mask = connected | 0x1;
+    const short mask = connected | 0x1 | (onscreenPad ? 1 << ONSCREEN_PAD : 0);
 
     if (newStream) {
         // Free any pad an earlier session left on the host, then announce
         // every player again with its type and capabilities.
-        for (int i = 0; i < GAMEPADS_MAX; i++)
+        for (int i = 0; i < CONTROLLER_SLOTS; i++)
             LiSendMultiControllerEvent(i, 0, 0, 0, 0, 0, 0, 0, 0);
         announcedControllers = 0;
     }
 
-    for (int i = 0; i < GAMEPADS_MAX; i++) {
+    for (int i = 0; i < CONTROLLER_SLOTS; i++) {
         const short bit = 1 << i;
         const bool present = mask & bit;
         const bool announced = announcedControllers & bit;
 
         if (present && !announced) {
-            if (LiSendControllerArrivalEvent(i, mask, LI_CTYPE_UNKNOWN,
-                                             SUPPORTED_BUTTONS,
-                                             CONTROLLER_CAPABILITIES) == 0) {
+            // The on-screen pad has no motion sensors or motors of its own,
+            // so it goes to the host as a plain Xbox controller.
+            const bool onscreen = i == ONSCREEN_PAD;
+            if (LiSendControllerArrivalEvent(
+                    i, mask, onscreen ? LI_CTYPE_XBOX : LI_CTYPE_UNKNOWN,
+                    onscreen ? ONSCREEN_PAD_BUTTONS : SUPPORTED_BUTTONS,
+                    onscreen ? 0 : CONTROLLER_CAPABILITIES) == 0) {
                 announcedControllers |= bit;
                 lastGamepadStates[i] = {};
                 Logger::info("StreamingView: player {} arrived, mask {:#x}", i + 1, mask);
@@ -606,13 +614,15 @@ void MoonlightInputManager::handleControllers(bool specialKey) {
         }
     }
 
-    for (int i = 0; i < GAMEPADS_MAX; i++) {
+    for (int i = 0; i < CONTROLLER_SLOTS; i++) {
         if (!(announcedControllers & (1 << i)))
             continue;
 
-        GamepadState gamepadState = connected & (1 << i)
-                                        ? getControllerState(i, specialKey)
-                                        : GamepadState{};
+        GamepadState gamepadState;
+        if (i == ONSCREEN_PAD)
+            gamepadState = onscreenPad.value_or(GamepadState{});
+        else if (connected & (1 << i))
+            gamepadState = getControllerState(i, specialKey);
 
         if (newStream || !gamepadState.is_equal(lastGamepadStates[i])) {
             lastGamepadStates[i] = gamepadState;
@@ -644,7 +654,10 @@ void MoonlightInputManager::handleInput(bool ignoreTouch) {
     brls::Application::getPlatform()->getInputManager()->updateTouchStates(&states);
 
     //Do not use gamepad for mouse controll assist if touchscreen mode enabled
-    bool specialKey = !ignoreTouch && !Settings::instance().touchscreen_mouse_mode() && states.size() == 1;
+    const auto freeTouches = std::count_if(states.begin(), states.end(), [this](const brls::RawTouchState& touch) {
+        return !onscreenPadTouches.count(touch.fingerId);
+    });
+    bool specialKey = !ignoreTouch && !Settings::instance().direct_touch() && freeTouches == 1;
 
     handleControllers(specialKey);
 
@@ -660,7 +673,7 @@ void MoonlightInputManager::handleInput(bool ignoreTouch) {
     static MouseStateS lastMouseState;
 
     MouseStateS mouseState;
-    if (!Settings::instance().touchscreen_mouse_mode()) {
+    if (!Settings::instance().direct_touch()) {
         mouseState = {
                 .scroll_y = stickScrolling,
                 .l_pressed = (specialKey && controller.buttons[brls::BUTTON_RT]) || mouse.leftButton,
@@ -721,7 +734,7 @@ void MoonlightInputManager::handleInput(bool ignoreTouch) {
         sendMouseScroll({0, mouseState.scroll_y > 0 ? 1.0f : -1.0f});
     }
 
-    if (!Settings::instance().touchscreen_mouse_mode()) {
+    if (!Settings::instance().direct_touch()) {
         // Do not process touch events, useful if onscreen keyboard is presented
         if (ignoreTouch) { return; }
 
@@ -740,6 +753,12 @@ void MoonlightInputManager::handleInput(bool ignoreTouch) {
         for (int i = 0; i < touches.size(); i++) {
             auto touch = touches[i];
             if (touch.view && touch.view->hasParent() && dynamic_cast<StreamingView*>(touch.view->getParent()) == nullptr) return;
+            if (onscreenPadTouches.count(touch.fingerId)) continue;
+
+            if (Settings::instance().touch_as_mouse()) {
+                sendTouchAsMouse(touch);
+                continue;
+            }
 
             switch (touch.phase) {
                 case TouchPhase::START:
@@ -762,22 +781,42 @@ void MoonlightInputManager::handleInput(bool ignoreTouch) {
                 activeTouchIDs.erase(touch.fingerId);
             }
 
-            if (LiSendTouchEvent(eventType, touch.fingerId, touch.position.x / (float) Application::contentWidth,
-                                 touch.position.y / (float) Application::contentHeight, 0, 0, 0, LI_ROT_UNKNOWN) ==
-                LI_ERR_UNSUPPORTED && i == 0) {
-                // Fallback to move cursor and click if touch unsupported
-                if (touch.phase != TouchPhase::NONE) {
-                    LiSendMousePositionEvent(touch.position.x, touch.position.y, Application::contentWidth,
-                                             Application::contentHeight);
+            const float width = Application::contentWidth;
+            const float height = Application::contentHeight;
+            const uint16_t rotation = touch.rotation < 0 ? LI_ROT_UNKNOWN : touch.rotation;
+            if (LiSendTouchEvent(eventType, touch.fingerId, touch.position.x / width,
+                                 touch.position.y / height, touch.pressure,
+                                 touch.contactSize.width / width,
+                                 touch.contactSize.height / height, rotation) ==
+                LI_ERR_UNSUPPORTED) {
+                if (!touchFallbackNoticeShown.exchange(true)) {
+                    brls::Logger::info("Host takes no touch input, touch moves the mouse instead");
+                    brls::Application::notify("streaming/touch_unsupported"_i18n);
                 }
-                if (touch.phase == TouchPhase::START) {
-                    LiSendMouseButtonEvent(BUTTON_ACTION_PRESS, BUTTON_MOUSE_LEFT);
-                }
-                if (touch.phase == TouchPhase::END) {
-                    LiSendMouseButtonEvent(BUTTON_ACTION_RELEASE, BUTTON_MOUSE_LEFT);
-                }
+                sendTouchAsMouse(touch);
             }
         }
+    }
+}
+
+// The first finger down moves the host's pointer to where it touches and
+// holds the left button until it lifts. Other fingers are ignored meanwhile.
+void MoonlightInputManager::sendTouchAsMouse(const brls::TouchState& touch) {
+    if (!mouseTouchId && touch.phase == TouchPhase::START)
+        mouseTouchId = touch.fingerId;
+    if (mouseTouchId != touch.fingerId)
+        return;
+
+    if (touch.phase != TouchPhase::NONE)
+        LiSendMousePositionEvent(touch.position.x, touch.position.y,
+                                 Application::contentWidth,
+                                 Application::contentHeight);
+
+    if (touch.phase == TouchPhase::START) {
+        LiSendMouseButtonEvent(BUTTON_ACTION_PRESS, BUTTON_MOUSE_LEFT);
+    } else if (touch.phase == TouchPhase::END || touch.phase == TouchPhase::NONE) {
+        LiSendMouseButtonEvent(BUTTON_ACTION_RELEASE, BUTTON_MOUSE_LEFT);
+        mouseTouchId.reset();
     }
 }
 

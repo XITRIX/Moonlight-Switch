@@ -817,6 +817,17 @@ SettingsTab::SettingsTab() {
                                    Settings::instance().set_touchscreen_mouse_mode(value);
                                });
 
+    touchAsMouse->init("settings/touch_as_mouse"_i18n,
+                       Settings::instance().touch_as_mouse(),
+                       [](bool value) {
+                           Settings::instance().set_touch_as_mouse(value);
+                       });
+    onscreenGamepad->init("settings/onscreen_gamepad"_i18n,
+                          Settings::instance().onscreen_gamepad(),
+                          [](bool value) {
+                              Settings::instance().set_onscreen_gamepad(value);
+                          });
+
     swapMouseKeys->init("settings/swap_mouse_keys"_i18n,
                         Settings::instance().swap_mouse_keys(),
                         [this](bool value) {

@@ -149,6 +149,7 @@
         "keyboard_fingers": "Taps to open keyboard",
         "keyboard_fullsized": "Full-sized",
         "keyboard_type": "Keyboard type",
+        "onscreen_gamepad": "On-screen gamepad in handheld mode",
         "select_language": "Select language",
         "keys": "Controller keys",
         "keys_mapping": "Game keys mapping",
@@ -182,6 +183,7 @@
         "stream_stats": "Stream statistics",
         "stream_stats_compact": "Compact",
         "stream_stats_detailed": "Detailed",
+        "touch_as_mouse": "Touch moves the mouse pointer",
         "upscaling": "Upscale lower resolutions",
         "rcas_sharpening": "RCAS sharpening",
         "rumble_force": "Rumble force",
@@ -214,6 +216,7 @@
         "oversize_keyframes": "The host's keyframes are too big for the decoder. Lower the bitrate.",
         "show_logs": "Show logs",
         "terminate": "Terminate app",
+        "touch_unsupported": "This PC doesn't take touch input, so touch moves the mouse instead",
         "volume": "Volume"
     },
     "tabs": {

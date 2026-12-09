@@ -149,6 +149,7 @@
         "keyboard_fingers": "Taps to open keyboard",
         "keyboard_fullsized": "Tamaño completo",
         "keyboard_type": "TIpo de teclado",
+        "onscreen_gamepad": "Mando en pantalla en modo portátil",
         "select_language": "Seleccionar idioma",
         "keys": "Orden de los botones / y /",
         "keys_mapping": "Asignación de botones",
@@ -182,6 +183,7 @@
         "stream_stats": "Estadísticas de la transmisión",
         "stream_stats_compact": "Compactas",
         "stream_stats_detailed": "Detalladas",
+        "touch_as_mouse": "El toque mueve el puntero del ratón",
         "upscaling": "Reescalar resoluciones bajas",
         "rcas_sharpening": "Nitidez RCAS",
         "rumble_force": "Rumble force",
@@ -214,6 +216,7 @@
         "oversize_keyframes": "Los fotogramas clave del host son demasiado grandes para el decodificador. Baja la tasa de bits.",
         "show_logs": "Mostrar logs",
         "terminate": "Cerrar aplicación",
+        "touch_unsupported": "Este PC no acepta entrada táctil, así que el toque mueve el ratón",
         "volume": "Volumen"
     },
     "tabs": {

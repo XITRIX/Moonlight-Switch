@@ -14,6 +14,7 @@
 #include <chrono>
 #include <mutex>
 #include <optional>
+#include <set>
 
 // Moonlight ready gamepad
 struct GamepadState {
@@ -70,7 +71,10 @@ class MoonlightInputManager : public Singleton<MoonlightInputManager> {
   public:
     MoonlightInputManager();
     void dropInput();
-    void resetControllerState() { resetControllers = true; }
+    void resetControllerState() {
+        resetControllers = true;
+        touchFallbackNoticeShown = false;
+    }
     void handleInput(bool ignoreTouch = false);
     void sendMouseScroll(brls::Point scroll);
     void handleRumble(unsigned short controller, unsigned short lowFreqMotor, unsigned short highFreqMotor);
@@ -79,6 +83,8 @@ class MoonlightInputManager : public Singleton<MoonlightInputManager> {
     void reloadButtonMappingLayout();
     void setInputEnabled(bool enabled);
     void setRumbleEnabled(bool enabled);
+    void setOnscreenPad(std::optional<GamepadState> state) { onscreenPad = state; }
+    void setOnscreenPadTouches(std::set<int> touches) { onscreenPadTouches = std::move(touches); }
     static void leftMouseClick();
     static void rightMouseClick();
 
@@ -92,12 +98,15 @@ class MoonlightInputManager : public Singleton<MoonlightInputManager> {
     std::mutex rumbleMutex;
     RumbleValues rumbleCache[GAMEPADS_MAX];
     bool rumbleEnabled = true;
-    GamepadState lastGamepadStates[GAMEPADS_MAX];
+    GamepadState lastGamepadStates[GAMEPADS_MAX + 1];
+    std::optional<GamepadState> onscreenPad;
     ComboHold comboHolds[GAMEPADS_MAX][3];
     uint32_t heldWhileDisabled[GAMEPADS_MAX] = {};
+    std::set<int> onscreenPadTouches;
     brls::ControllerButton mappingButtons[brls::_BUTTON_MAX];
     std::optional<brls::PanGestureStatus> panStatus;
     std::map<uint32_t, bool> activeTouchIDs;
+    std::optional<int> mouseTouchId;
     brls::Point desktopMouseRemainder = {0, 0};
     brls::Point desktopScrollRemainder = {0, 0};
     brls::Point scrollLogInput = {0, 0};
@@ -114,10 +123,12 @@ class MoonlightInputManager : public Singleton<MoonlightInputManager> {
     bool inputEnabled = true;
     std::atomic<bool> resetControllers = true;
     short announcedControllers = 0;
+    std::atomic<bool> touchFallbackNoticeShown = false;
 
     brls::ControllerState mapController(brls::ControllerState controller);
     static short glfwKeyToVKKey(brls::BrlsKeyboardScancode key);
     void sendRelativeMouseMove(brls::Point offset);
+    void sendTouchAsMouse(const brls::TouchState& touch);
     void handleDesktopMouseScroll(brls::Point scroll);
 
     GamepadState getControllerState(int controllerNum, bool specialKey);

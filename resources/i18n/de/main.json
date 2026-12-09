@@ -149,6 +149,7 @@
         "keyboard_fingers": "Taps to open keyboard",
         "keyboard_fullsized": "Full-sized",
         "keyboard_type": "Keyboard type",
+        "onscreen_gamepad": "Bildschirm-Gamepad im Handheld-Modus",
         "select_language": "Sprache auswählen",
         "keys": "/ und / Tasten",
         "keys_mapping": "Tastenlayout",
@@ -182,6 +183,7 @@
         "stream_stats": "Stream-Statistiken",
         "stream_stats_compact": "Kompakt",
         "stream_stats_detailed": "Ausführlich",
+        "touch_as_mouse": "Berührung bewegt den Mauszeiger",
         "upscaling": "Niedrige Auflösungen hochskalieren",
         "rcas_sharpening": "RCAS-Schärfung",
         "rumble_force": "Rumble force",
@@ -214,6 +216,7 @@
         "oversize_keyframes": "Die Keyframes des Hosts sind zu groß für den Decoder. Senke die Bitrate.",
         "show_logs": "Protokolle anzeigen",
         "terminate": "Programm beenden",
+        "touch_unsupported": "Dieser PC nimmt keine Toucheingabe an, Berührungen bewegen stattdessen die Maus",
         "volume": "Lautstärke"
     },
     "tabs": {
