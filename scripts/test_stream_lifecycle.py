@@ -100,6 +100,12 @@ struct AVFrameHolder {
     template<class F> void get(F fn,bool* consumed){
         AVFrame f;*consumed=true;fn(&f);
     }
+    struct Counter {
+        uint64_t second=0;size_t presented=0,skipped=0,captureSkips=0;
+        double spacingSdMs=-1,spacingMaxMs=-1;
+    };
+    Counter getFrameCounter()const{return {};}
+    size_t getFrameQueueSize()const{return 0;}
 };
 struct Switch2VulkanContext {
     static Switch2VulkanContext* current(){static Switch2VulkanContext c;return &c;}
