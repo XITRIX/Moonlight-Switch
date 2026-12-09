@@ -295,6 +295,11 @@ void MoonlightSession::audio_renderer_decode_and_play_sample(
 
 static void stream_size(int& w, int& h) {
     int resolution = Settings::instance().resolution();
+#ifdef __SWITCH2__
+    // Sizes above 1080p are docked only; the saved choice is kept for docking.
+    if (resolution > 1080 && appletGetOperationMode() == AppletOperationMode_Handheld)
+        resolution = 1080;
+#endif
     h = resolution;
     w = h * 16 / 9;
     if (resolution == -1) {
@@ -339,6 +344,8 @@ void MoonlightSession::start(ServerCallback<bool> callback, bool is_sunshine) {
     stream_size(m_config.width, m_config.height);
     m_config.fps = Settings::instance().fps();
 #ifdef __SWITCH2__
+    if (m_config.height >= 2160 && m_config.fps > 60)
+        m_config.fps = 60;
     if (auto* context = Switch2VulkanContext::current())
         context->setDockedHighRefresh(m_config.fps >= 120 && m_config.height <= 1440);
     m_config.colorSpace = COLORSPACE_REC_709;
