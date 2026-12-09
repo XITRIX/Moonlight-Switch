@@ -16,6 +16,7 @@
 #include <optional>
 #include "GameStreamClient.hpp"
 #include "MoonlightSession.hpp"
+#include "BitrateAdapter.hpp"
 #include "two_finger_scroll_recognizer.hpp"
 #ifdef __SWITCH2__
 #include <memory>
@@ -59,6 +60,12 @@ class StreamingView : public brls::Box {
     TwoFingerScrollGestureRecognizer* scrollTouchRecognizer = nullptr;
     brls::Event<bool>::Subscription windowFocusSubscription;
     bool windowFocused = true;
+    BitrateAdapter bitrateAdapter;
+    std::chrono::steady_clock::time_point bitrateSampleTime;
+
+    void updateBitrateAdapter();
+    bool wasReconnecting = false;
+    void updateReconnectNotice(NVGcontext* vg, float height);
 
     void onWindowFocusChanged(bool focused);
     void reportTermination();
