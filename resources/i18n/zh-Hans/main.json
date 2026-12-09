@@ -87,15 +87,17 @@
         "submit": "完成"
     },
     "host": {
-        "cert_changed": "主机证书已更改\n请移除此主机并重新配对",
+        "cert_changed": "主机证书已更改\n请重新配对以继续使用",
         "connect": "连接",
         "fetching": "收取中……",
+        "pair_again": "重新配对",
         "ready": "准备完成",
         "rename": "重命名",
         "rename_title": "重命名主机",
         "remove_message": "确定想要移除当前主机吗？",
         "status": "状态",
         "unable": "不可用",
+        "unverified": "此主机在保存证书之前配对，因此不会验证其证书\n请重新配对以解决此问题",
         "wait": "等待中……",
         "wake_up": "唤醒",
         "wake_up_error": "无法唤醒主机",

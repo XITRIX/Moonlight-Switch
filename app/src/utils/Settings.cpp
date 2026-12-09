@@ -106,6 +106,11 @@ void Settings::add_host(const Host& host) {
     save();
 }
 
+std::string Settings::server_cert(const Host& host) const {
+    const Host* saved = find_host(m_hosts, host);
+    return saved ? saved->serverCert : "";
+}
+
 void Settings::remove_host(const Host& host) {
     auto it = std::find_if(m_hosts.begin(), m_hosts.end(), [host](const Host& item) {
         return hosts_match(item, host);

@@ -87,15 +87,17 @@
         "submit": "완료"
     },
     "host": {
-        "cert_changed": "호스트의 인증서가 변경되었습니다\n이 호스트를 제거하고 다시 페어링하세요",
+        "cert_changed": "호스트의 인증서가 변경되었습니다\n계속 사용하려면 다시 페어링하세요",
         "connect": "연결",
         "fetching": "가져오는 중...",
+        "pair_again": "다시 페어링",
         "ready": "준비",
         "rename": "이름 변경",
         "rename_title": "호스트 이름 변경",
         "remove_message": "이 호스트를 제거하겠습니까?",
         "status": "상태",
         "unable": "할 수 없음",
+        "unverified": "이 호스트는 인증서가 저장되기 전에 페어링되어 인증서가 확인되지 않습니다\n다시 페어링하여 해결하세요",
         "wait": "기다려 주세요...",
         "wake_up": "깨우기",
         "wake_up_error": "호스트를 깨울 수 없음",

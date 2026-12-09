@@ -19,10 +19,14 @@ class HostTab : public brls::Box {
     void reloadHost();
 
     BRLS_BIND(brls::DetailCell, connect, "connect");
+    BRLS_BIND(brls::DetailCell, pair, "pair");
     BRLS_BIND(brls::DetailCell, remove, "remove");
     BRLS_BIND(brls::Header, header, "header");
 
   private:
+    void askToPairAgain(const std::string& message);
+    void pairAgain();
+
     Host host;
     HostState state = HostState::FETCHING;
     uint64_t wakeRequestGeneration = 0;
