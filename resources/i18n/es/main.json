@@ -172,6 +172,7 @@
         "power_auto": "Automático",
         "power_battery_saver": "Ahorro de batería",
         "power_performance": "Rendimiento",
+        "smooth_motion": "Movimiento fluido (portátil)",
         "quality": "Calidad (Higher settings requires CPU overclock)",
         "request_hdr": "Request HDR Video",
         "resolution": "Resolución",

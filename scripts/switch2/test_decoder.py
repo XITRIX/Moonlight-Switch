@@ -108,10 +108,20 @@ const AVCodec* avcodec_find_decoder(enum AVCodecID);
             r"""
 #pragma once
 class Settings { public:
- bool hw=true;
+ bool hw=true,smooth=true;
  static Settings& instance() { static Settings s; return s; }
  bool use_hw_decoding() const { return hw; }
+ bool smooth_motion() const { return smooth; }
 };
+""",
+        )
+        write(
+            "switch.h",
+            r"""
+#pragma once
+typedef enum { AppletOperationMode_Handheld=0, AppletOperationMode_Console=1 } AppletOperationMode;
+inline AppletOperationMode operationMode=AppletOperationMode_Handheld;
+inline AppletOperationMode appletGetOperationMode(void) { return operationMode; }
 """,
         )
         write(
@@ -182,11 +192,14 @@ class AVFrameHolder { public:
 #include <map>
 #include "AVFrameHolder.hpp"
 #include "Settings.hpp"
+#include <switch.h>
 #include <algorithm>
 #include <cassert>
 #include <cstring>
 #include <cstdlib>
+#include <chrono>
 #include <deque>
+#include <thread>
 #include <vector>
 
 static uint64_t nowMs=100000;
@@ -284,7 +297,8 @@ static void reset() {
  acquireDelayMs=0;
  assert(liveFrames==0 && activeSessions==0);creates=closes=submits=copies=releases=sessionCloses=0;
  createError=submitError=copyError=getError=0;allocationError=false;rejectFastRegistration=false;forceCopy=false;pending.clear();
- Settings::instance().hw=true;softwareSetups=softwareSubmits=softwareCleanups=0;
+ Settings::instance().hw=true;Settings::instance().smooth=true;operationMode=AppletOperationMode_Console;
+ softwareSetups=softwareSubmits=softwareCleanups=0;
 }
 
 int main() {
@@ -304,6 +318,35 @@ int main() {
   assert(lease->frame.planes[1][0]==128 && releases==0 && copies==0); // Slot remains owned by the queued frame.
   nowMs+=1000;assert(d.video_decode_stats()->total_decoded_frames==1);
   d.cleanup();d.cleanup();assert(closes==1 && liveFrames==0);
+ }
+ reset();
+ {
+  // Smooth motion, on by default: handheld, decoded frames reach the queue from the reader thread.
+  operationMode=AppletOperationMode_Handheld;
+  Switch2VideoDecoder d;assert(d.setup(VIDEO_FORMAT_H264,16,16,120,nullptr,0)==0);
+  assert(Switch2VideoDecoder::smoothMotion());
+  auto u=unit();assert(d.submit_decode_unit(&u)==DR_OK);
+  auto& q=AVFrameHolder::instance();assert(q.queued.empty());
+  d.start();std::this_thread::sleep_for(std::chrono::milliseconds(50));d.stop();
+  assert(q.queued.size()==1 && q.queued[0]->pts==1000000);
+  u.frameNumber=2;u.frameType=FRAME_TYPE_PFRAME;u.presentationTimeUs+=8333;
+  assert(d.submit_decode_unit(&u)==DR_OK && q.queued.size()==1);
+  d.cleanup();assert(!Switch2VideoDecoder::smoothMotion() && liveFrames==0); // A held frame is recycled.
+ }
+ reset();
+ {
+  // Docked, Smooth motion leaves frames to go out as they come.
+  Switch2VideoDecoder d;assert(d.setup(VIDEO_FORMAT_H264,16,16,120,nullptr,0)==0);
+  assert(!Switch2VideoDecoder::smoothMotion());
+  auto u=unit();assert(d.submit_decode_unit(&u)==DR_OK && AVFrameHolder::instance().queued.size()==1);
+ }
+ reset();
+ {
+  // Turned off, handheld frames go out as they come.
+  Settings::instance().smooth=false;operationMode=AppletOperationMode_Handheld;
+  Switch2VideoDecoder d;assert(d.setup(VIDEO_FORMAT_H264,16,16,120,nullptr,0)==0);
+  assert(!Switch2VideoDecoder::smoothMotion());
+  auto u=unit();assert(d.submit_decode_unit(&u)==DR_OK && AVFrameHolder::instance().queued.size()==1);
  }
  reset();
  {
@@ -476,6 +519,8 @@ int main() {
                 "-I",
                 str(ROOT / "app/src/streaming/switch"),
                 "-I",
+                str(ROOT / "app/src/streaming"),
+                "-I",
                 str(ROOT / "app/src/streaming/ffmpeg"),
                 "-I",
                 str(ROOT / "app/src/streaming/video/Vulkan"),
@@ -484,6 +529,7 @@ int main() {
                 "-I",
                 str(ROOT / "extern/moonlight-common-c/src"),
                 str(ROOT / "app/src/streaming/switch/Switch2VideoDecoder.cpp"),
+                str(ROOT / "app/src/streaming/FramePacer.cpp"),
                 str(tmp / "test.cpp"),
                 "-o",
                 str(exe),
@@ -492,7 +538,7 @@ int main() {
         )
         subprocess.run([str(exe)], check=True, timeout=20)
     print(
-        "Native decoder host mocks: keyframes, 120 FPS, leased NV12, submission ownership, bounded queue, errors, recovery and stop passed"
+        "Native decoder host mocks: keyframes, 120 FPS, leased NV12, submission ownership, bounded queue, smooth motion, errors, recovery and stop passed"
     )
 
 

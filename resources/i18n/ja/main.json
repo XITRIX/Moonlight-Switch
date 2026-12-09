@@ -172,6 +172,7 @@
         "power_auto": "自動",
         "power_battery_saver": "バッテリー節約",
         "power_performance": "パフォーマンス",
+        "smooth_motion": "なめらかな動き（携帯モード）",
         "quality": "品質 (Higher settings requires CPU overclock)",
         "request_hdr": "Request HDR Video",
         "resolution": "解像度",

@@ -341,6 +341,10 @@ void MoonlightSession::start(ServerCallback<bool> callback, bool is_sunshine) {
 #ifdef __SWITCH2__
     if (auto* context = Switch2VulkanContext::current())
         context->setDockedHighRefresh(m_config.fps >= 120 && m_config.height <= 1440);
+    // The handheld panel follows frames with VRR up to 120 Hz. At 119.88 the
+    // host's capture clock never outruns it, so frames don't queue behind it.
+    if (m_config.fps == 120 && appletGetOperationMode() == AppletOperationMode_Handheld)
+        m_config.clientRefreshRateX100 = 11988;
     m_config.colorSpace = COLORSPACE_REC_709;
     m_config.colorRange = COLOR_RANGE_LIMITED;
 #endif
@@ -560,6 +564,14 @@ void MoonlightSession::draw(NVGcontext* vg, int width, int height) {
 #ifdef __SWITCH2__
         if (auto* context = Switch2VulkanContext::current())
             context->videoFrameChanged(consumed);
+        const auto counter = AVFrameHolder::instance().getFrameCounter();
+        if (counter.second != m_logged_counter_second) {
+            m_logged_counter_second = counter.second;
+            brls::Logger::info("SWITCH2_PACING: smooth={} presented={} skipped={} spacingSd={:.2f}ms spacingMax={:.2f}ms captureSkips={} queue={}",
+                Switch2VideoDecoder::smoothMotion() ? "on" : "off", counter.presented, counter.skipped,
+                counter.spacingSdMs, counter.spacingMaxMs, counter.captureSkips,
+                AVFrameHolder::instance().getFrameQueueSize());
+        }
 #endif
 
         const uint64_t now = LiGetMillis();

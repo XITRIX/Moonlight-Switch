@@ -264,6 +264,9 @@ class Settings : public Singleton<Settings> {
     void set_power_profile(PowerProfile profile) { m_power_profile = profile; }
     [[nodiscard]] PowerProfile power_profile() const { return m_power_profile; }
 
+    void set_smooth_motion(bool smooth_motion) { m_smooth_motion = smooth_motion; }
+    [[nodiscard]] bool smooth_motion() const { return m_smooth_motion; }
+
     void set_swap_ui_keys(bool swap_ui_keys) { m_swap_ui_keys = swap_ui_keys; }
     [[nodiscard]] bool swap_ui_keys() const { return m_swap_ui_keys; }
 
@@ -385,6 +388,7 @@ class Settings : public Singleton<Settings> {
     bool m_write_log = false;
     StreamStatsMode m_stream_stats_mode = StreamStatsMode::OFF;
     PowerProfile m_power_profile = PowerProfile::AUTO;
+    bool m_smooth_motion = true;
     bool m_swap_ui_keys = false;
     bool m_swap_joycon_stick_to_dpad = false;
     bool m_touchscreen_mouse_mode = false;

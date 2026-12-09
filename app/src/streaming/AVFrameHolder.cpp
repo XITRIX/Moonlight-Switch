@@ -8,6 +8,7 @@
 #include "AVFrameHolder.hpp"
 
 #include <algorithm>
+#include <cmath>
 
 namespace {
 
@@ -467,6 +468,10 @@ void AVFrameQueue::recordArrival(int64_t pts, std::chrono::steady_clock::time_po
     std::lock_guard<std::mutex> lock(m_mutex);
     arrivals[nextArrival] = {pts, arrival};
     nextArrival = (nextArrival + 1) % arrivals.size();
+    if (streamFramesBetween(lastArrivalPts, pts) == 2) {
+        counterCaptureSkips++;
+    }
+    lastArrivalPts = pts;
 }
 
 FrameCounter AVFrameQueue::frameCounter() const {
@@ -491,12 +496,26 @@ void AVFrameQueue::updateFrameCounterLocked(std::chrono::steady_clock::time_poin
         lastFrameCounter.latencyMs =
             std::chrono::duration<double, std::milli>(counterLatency).count() / counterLatencySamples;
     }
+    lastFrameCounter.spacingSdMs = -1.0;
+    lastFrameCounter.spacingMaxMs = -1.0;
+    if (counterSpacingSamples > 0) {
+        const double mean = counterSpacingSum / counterSpacingSamples;
+        const double variance = counterSpacingSquares / counterSpacingSamples - mean * mean;
+        lastFrameCounter.spacingSdMs = std::sqrt(std::max(variance, 0.0));
+        lastFrameCounter.spacingMaxMs = counterSpacingMax;
+    }
+    lastFrameCounter.captureSkips = counterCaptureSkips;
 
     counterStart = now;
     counterPresented = 0;
     counterSkippedBase = framesDroppedStat;
     counterLatency = std::chrono::nanoseconds::zero();
     counterLatencySamples = 0;
+    counterSpacingSum = 0.0;
+    counterSpacingSquares = 0.0;
+    counterSpacingMax = 0.0;
+    counterSpacingSamples = 0;
+    counterCaptureSkips = 0;
 }
 
 void AVFrameQueue::countPresentedLocked(const AVFrame* frame, std::chrono::steady_clock::time_point now) {
@@ -509,6 +528,29 @@ void AVFrameQueue::countPresentedLocked(const AVFrame* frame, std::chrono::stead
             break;
         }
     }
+
+    // Draw time stands in for present time: on Switch 2 the present follows
+    // the draw by a near constant render time.
+    const int64_t periods = streamFramesBetween(lastPresentedPts, frame->pts);
+    if (periods >= 1 && periods <= 2) {
+        const double captureGapMs = double(frame->pts - lastPresentedPts) / 1000000.0;
+        const double error =
+            std::chrono::duration<double, std::milli>(now - lastPresented).count() - captureGapMs;
+        counterSpacingSum += error;
+        counterSpacingSquares += error * error;
+        counterSpacingMax = std::max(counterSpacingMax, std::abs(error));
+        counterSpacingSamples++;
+    }
+    lastPresentedPts = frame->pts;
+    lastPresented = now;
+}
+
+int64_t AVFrameQueue::streamFramesBetween(int64_t fromPts, int64_t toPts) const {
+    if (streamFps <= 0 || fromPts <= 0 || toPts <= fromPts) {
+        return 0;
+    }
+    const int64_t period = 1000000000 / streamFps;
+    return (toPts - fromPts + period / 2) / period;
 }
 
 void AVFrameQueue::cleanup() {
@@ -520,6 +562,14 @@ void AVFrameQueue::cleanup() {
     counterSkippedBase = 0;
     counterLatency = std::chrono::nanoseconds::zero();
     counterLatencySamples = 0;
+    lastArrivalPts = 0;
+    lastPresentedPts = 0;
+    lastPresented = {};
+    counterSpacingSum = 0.0;
+    counterSpacingSquares = 0.0;
+    counterSpacingMax = 0.0;
+    counterSpacingSamples = 0;
+    counterCaptureSkips = 0;
     lastFrameCounter = {};
     fakeFrameUsedStat = 0;
     framesDroppedStat = 0;

@@ -112,5 +112,6 @@ class MoonlightSession {
 
     SessionStats m_session_stats = {};
     uint64_t m_last_stats_update_ms = 0;
+    uint64_t m_logged_counter_second = 0;
     uint64_t m_display_size_changed_ms = 0;
 };

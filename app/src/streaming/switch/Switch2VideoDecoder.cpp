@@ -5,9 +5,11 @@
 #include <borealis.hpp>
 #include <chrono>
 #include <limits>
+#include <switch.h>
 
 #include "AVFrameHolder.hpp"
 #include "FFmpegVideoDecoder.hpp"
+#include "Settings.hpp"
 #include "Switch2ImageInterop.hpp"
 
 namespace
@@ -20,7 +22,14 @@ constexpr uint64_t kSubmitNs = 50000000; // Allow a large 4K IDR to traverse all
 constexpr unsigned kOversizeStreak = 3;
 constexpr uint64_t kIdrRetryMs     = 500;
 constexpr uint64_t kIdrRetryMaxMs  = 8000;
+constexpr uint64_t kHandheldRefreshNs = 1000000000 / 120;
 bool timedOut(Result rc) { return R_VALUE(rc) == KERNELRESULT(TimedOut); }
+uint64_t steadyNs()
+{
+    return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch())
+        .count();
+}
+std::atomic<bool> smoothMotionActive { false };
 }
 
 using namespace brls::literals;
@@ -60,9 +69,16 @@ int Switch2VideoDecoder::setup(int format, int width, int height, int fps, void*
     m_have_last_frame                      = false;
     m_first_frame                          = false;
     m_need_idr                             = true;
+    m_processing_seen                      = false;
+    // Smooth motion holds frames to the stream's cadence on the handheld's
+    // VRR panel. Docked, frames go out as they come.
+    m_pace  = Settings::instance().smooth_motion() && appletGetOperationMode() == AppletOperationMode_Handheld;
+    m_pacer = FramePacer(1000000000 / uint64_t(fps));
+    m_sleeps = m_oversleep_sum_ns = m_oversleep_max_ns = 0;
+    smoothMotionActive.store(m_pace);
     AVFrameHolder::instance().prepare(fps, true, 4);
-    brls::Logger::info("Switch 2 decoder: native {} requested, {}x{} at {} FPS; awaiting keyframe",
-        format == VIDEO_FORMAT_H264 ? "H.264" : "AV1", width, height, fps);
+    brls::Logger::info("Switch 2 decoder: native {} requested, {}x{} at {} FPS, smooth motion {}; awaiting keyframe",
+        format == VIDEO_FORMAT_H264 ? "H.264" : "AV1", width, height, fps, m_pace ? "on" : "off");
     // AV1's decoder configuration is known before the first keyframe.
     // Creating it during setup avoids a stream stall when that keyframe arrives.
     // H.264 still waits for the SPS/PPS of its first IDR.
@@ -106,6 +122,10 @@ void Switch2VideoDecoder::cleanup()
         m_software.reset();
     }
     closeHardware();
+    for (auto& paced : m_paced)
+        AVFrameHolder::instance().recycleWriteFrame(paced.frame);
+    m_paced.clear();
+    smoothMotionActive.store(false);
     AVFrameHolder::instance().cleanup();
     m_need_idr = true;
 }
@@ -196,7 +216,8 @@ bool Switch2VideoDecoder::drain(uint64_t timeout)
             fail("acquire", rc);
             return false;
         }
-        const uint64_t ready = LiGetMicroseconds();
+        const uint64_t ready   = LiGetMicroseconds();
+        const uint64_t readyNs = steadyNs();
         AVFrame* output = nullptr;
         bool copied     = false;
         if (frame.width > 0 && frame.height > 0 && !(frame.width & 1) && !(frame.height & 1)
@@ -235,20 +256,28 @@ bool Switch2VideoDecoder::drain(uint64_t timeout)
             return false;
         }
         const int visibleWidth = output->width, visibleHeight = output->height;
-        AVFrameHolder::instance().pushTransferred(output);
-        switch2WakeVideoFrame();
-        const uint64_t now = LiGetMicroseconds();
         auto timing = std::find_if(m_pending_times.begin(), m_pending_times.end(),
-            [frameTimestamp](const auto& item) { return item.first == frameTimestamp; });
+            [frameTimestamp](const auto& item) { return item.stamp == frameTimestamp; });
+        if (m_pace)
+        {
+            const bool repeat = timing != m_pending_times.end() && timing->repeat;
+            m_paced.push_back({ output, frameTimestamp, repeat, readyNs });
+        }
+        else
+        {
+            AVFrameHolder::instance().pushTransferred(output);
+            switch2WakeVideoFrame();
+        }
+        const uint64_t now = LiGetMicroseconds();
         if (timing != m_pending_times.end())
         {
             // The decoder works on one frame at a time: a frame starts when it is
             // submitted or when the one ahead of it comes out, whichever is later.
             // Time before that is queueing, which the decoder delay already shows.
-            const uint64_t decodeTime = ready - std::max(timing->second, m_last_output_us);
+            const uint64_t decodeTime = ready - std::max(timing->submittedUs, m_last_output_us);
             m_progress.current_decode_time += decodeTime;
             m_progress.total_decode_time += decodeTime;
-            const auto delay = uint32_t((now - timing->second) / 1000);
+            const auto delay = uint32_t((now - timing->submittedUs) / 1000);
             m_progress.current_decoder_delay_time += delay;
             m_progress.total_decoder_delay_time += delay;
             m_pending_times.erase(m_pending_times.begin(), std::next(timing));
@@ -270,12 +299,44 @@ void Switch2VideoDecoder::readFrames()
 {
     while (!m_stopped.load())
     {
+        if (m_pace)
+            releasePaced();
+        else
         {
             std::lock_guard<std::mutex> lock(m_mutex);
             drain(kPollNs);
         }
         std::this_thread::sleep_for(std::chrono::microseconds(500));
     }
+}
+
+// Holds the oldest decoded frame to the stream's cadence outside the lock, so
+// units keep going to the decoder meanwhile, then hands it to the UI loop.
+void Switch2VideoDecoder::releasePaced()
+{
+    PacedFrame paced;
+    uint64_t release = 0;
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        drain(m_paced.empty() ? kPollNs : 0);
+        if (m_paced.empty())
+            return;
+        paced = m_paced.front();
+        m_paced.pop_front();
+        release = m_pacer.release(paced.pts, paced.repeat, !m_paced.empty(), paced.readyNs, steadyNs(),
+            kHandheldRefreshNs);
+    }
+    if (const uint64_t now = steadyNs(); release > now)
+    {
+        std::this_thread::sleep_for(std::chrono::nanoseconds(release - now));
+        const uint64_t oversleep = steadyNs() - release;
+        std::lock_guard<std::mutex> lock(m_mutex);
+        m_sleeps++;
+        m_oversleep_sum_ns += oversleep;
+        m_oversleep_max_ns = std::max(m_oversleep_max_ns, oversleep);
+    }
+    AVFrameHolder::instance().pushTransferred(paced.frame);
+    switch2WakeVideoFrame();
 }
 
 int Switch2VideoDecoder::submit_decode_unit(PDECODE_UNIT unit)
@@ -366,7 +427,10 @@ int Switch2VideoDecoder::submit_decode_unit(PDECODE_UNIT unit)
         fail("submit", rc);
         return DR_NEED_IDR;
     }
-    m_pending_times.emplace_back(stamp, LiGetMicroseconds());
+    if (unit->frameHostProcessingLatency)
+        m_processing_seen = true;
+    // The host sends its repeats of the last frame without a processing time.
+    m_pending_times.push_back({ stamp, LiGetMicroseconds(), m_processing_seen && !unit->frameHostProcessingLatency });
     m_oversized = 0;
     if (m_pending_times.size() > 64)
     {
@@ -404,6 +468,8 @@ int Switch2VideoDecoder::requestIdr()
 int Switch2VideoDecoder::capabilities() const { return CAPABILITY_SLICES_PER_FRAME(4); }
 
 int Switch2VideoDecoder::hardwareFormats() { return VIDEO_FORMAT_H264 | VIDEO_FORMAT_AV1_MAIN8; }
+
+bool Switch2VideoDecoder::smoothMotion() { return smoothMotionActive.load(); }
 
 int Switch2VideoDecoder::softwareFormats()
 {
@@ -446,6 +512,18 @@ VideoDecodeStats* Switch2VideoDecoder::video_decode_stats()
             : 0;
         brls::Logger::info("SWITCH2_HWDEC: requested={} received={:.1f} decoded={:.1f} total={}", m_fps,
             m_snapshot.current_received_fps, m_snapshot.current_decoded_fps, m_progress.total_decoded_frames);
+        if (m_pace)
+        {
+            const auto& paced = m_pacer.counters();
+            brls::Logger::info("SWITCH2_SMOOTH: frames={} held={} holdMean={:.2f}ms holdMax={:.2f}ms restarts={} late={} "
+                               "early={} skippedTicks={} oversleepMean={:.2f}ms oversleepMax={:.2f}ms period={:.3f}ms",
+                paced.frames, paced.held, paced.held ? paced.holdSumNs / 1e6 / paced.held : 0.0,
+                paced.longestHoldNs / 1e6, paced.restarts, paced.late, paced.early, paced.skippedTicks,
+                m_sleeps ? m_oversleep_sum_ns / 1e6 / m_sleeps : 0.0, m_oversleep_max_ns / 1e6,
+                m_pacer.periodNs() / 1e6);
+            m_pacer.clearCounters();
+            m_sleeps = m_oversleep_sum_ns = m_oversleep_max_ns = 0;
+        }
         m_progress.current_received_frames = m_progress.current_decoded_frames = 0;
         m_progress.current_reassembly_time                                     = 0;
         m_progress.current_decode_time = m_progress.current_decoder_delay_time = 0;
