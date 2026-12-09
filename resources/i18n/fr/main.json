@@ -119,6 +119,7 @@
         "title": "Mode souris"
     },
     "settings": {
+        "appearance": "Apparence",
         "audio_backend": "Driver audio",
         "av1": "AV1 (Expérimental)",
         "buttons": {
@@ -182,6 +183,11 @@
         "stream_stats": "Statistiques du stream",
         "stream_stats_compact": "Compactes",
         "stream_stats_detailed": "Détaillées",
+        "theme": "Thème",
+        "theme_dark": "Sombre",
+        "theme_light": "Clair",
+        "theme_restart": "Le thème change au prochain lancement de Moonlight",
+        "theme_system": "Système",
         "upscaling": "Mettre à l'échelle les basses résolutions",
         "rcas_sharpening": "Netteté RCAS",
         "rumble_force": "Force de vibration",

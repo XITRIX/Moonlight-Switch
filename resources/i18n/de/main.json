@@ -119,6 +119,7 @@
         "title": "Mauseingabemodus"
     },
     "settings": {
+        "appearance": "Darstellung",
         "audio_backend": "Audio driver",
         "av1": "AV1 (Experimentell)",
         "buttons": {
@@ -182,6 +183,11 @@
         "stream_stats": "Stream-Statistiken",
         "stream_stats_compact": "Kompakt",
         "stream_stats_detailed": "Ausführlich",
+        "theme": "Design",
+        "theme_dark": "Dunkel",
+        "theme_light": "Hell",
+        "theme_restart": "Das Design ändert sich beim nächsten Start von Moonlight",
+        "theme_system": "System",
         "upscaling": "Niedrige Auflösungen hochskalieren",
         "rcas_sharpening": "RCAS-Schärfung",
         "rumble_force": "Rumble force",
