@@ -74,8 +74,12 @@ struct Host {
     }
 };
 
+inline bool is_known_mac(const std::string& mac) {
+    return !mac.empty() && mac != "00:00:00:00:00:00";
+}
+
 inline bool hosts_match(const Host& lhs, const Host& rhs) {
-    if (!lhs.mac.empty() && !rhs.mac.empty())
+    if (is_known_mac(lhs.mac) && is_known_mac(rhs.mac))
         return lhs.mac == rhs.mac;
 
     for (const auto& address : lhs.connection_addresses()) {
