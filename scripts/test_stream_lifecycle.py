@@ -429,6 +429,7 @@ def main():
     controllers += method(input_source, "short MoonlightInputManager::connectedControllers(")
     for signature in ("handleRumble(", "handleRumbleTriggers(", "setRumbleEnabled("):
         controllers += method(input_source, "void MoonlightInputManager::" + signature)
+    controllers += method(input_source, "void MoonlightInputManager::resetControllerState(")
     controllers += CONTROLLER_SCENARIOS
     library = (ROOT / "extern/moonlight-common-c/src/Connection.c").read_text()
     termination = TERMINATION
