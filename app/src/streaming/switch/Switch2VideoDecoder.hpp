@@ -40,6 +40,7 @@ class Switch2VideoDecoder : public IFFmpegVideoDecoder
     bool drain(uint64_t timeout); // All SDK access is serialized by m_mutex.
     void readFrames();
     void fail(const char* operation, Result rc);
+    size_t maxSample() const;
     int dropOversized(int bytes);
     int requestIdr();
 

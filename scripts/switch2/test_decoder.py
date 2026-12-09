@@ -48,6 +48,7 @@ typedef uint32_t Result;
 #define VIDEO_DECODER_MAX_FRAME_RATE 60
 #define VIDEO_DECODER_PIXEL_RATE 248832000ULL
 typedef enum { ViddecCodec_H264=0, ViddecCodec_Av1=3 } ViddecCodec;
+enum { ViddecTilingMode_PitchLinear=1, ViddecTilingMode_BlockLinear=2 };
 typedef struct {
  ViddecCodec codec; uint32_t width,height,image_count,frame_rate,tiling,color_policy;
  uint64_t max_sample_size; const void* codec_config; size_t codec_config_size;
@@ -295,6 +296,7 @@ int main() {
   assert(d.submit_decode_unit(&p)==DR_NEED_IDR && creates==0);
   assert(d.submit_decode_unit(&u)==DR_OK);
   assert(captured.codec==ViddecCodec_H264 && captured.frame_rate==60 && captured.color_policy==3);
+  assert(captured.tiling==ViddecTilingMode_PitchLinear);
   assert(capturedConfig.size()==12 && capturedConfig[3]==1 && capturedConfig[9]==1);
   assert(lastSample.size()==15 && std::memcmp(lastSample.data(),sps,sizeof sps)==0);
   auto& q=AVFrameHolder::instance();assert(q.transferred && q.fps==120 && q.queued.size()==1);
@@ -400,6 +402,24 @@ int main() {
   auto u=unit();u.bufferList=&picture;u.fullLength=sizeof pic;auto p=u;p.frameType=FRAME_TYPE_PFRAME;
   assert(d.submit_decode_unit(&p)==DR_NEED_IDR && submits==0);
   assert(d.submit_decode_unit(&u)==DR_OK && creates==1 && submits==1);
+  assert(captured.tiling==ViddecTilingMode_PitchLinear && copies==0);
+  auto& q=AVFrameHolder::instance();assert(q.queued.size()==1 && q.queued[0]->format==kSwitch2NativeFrame);
+ }
+ reset();
+ {
+  Switch2VideoDecoder d;assert(d.setup(VIDEO_FORMAT_AV1_MAIN8,1920,1080,60,nullptr,0)==0);
+  assert(creates==1 && captured.max_sample_size==1024*1024); // 4 MiB fails pitch-linear AV1 below 2160p.
+  auto big=unit();big.fullLength=1024*1024+1;assert(d.submit_decode_unit(&big)==DR_NEED_IDR && submits==0);
+ }
+ reset();
+ {
+  Switch2VideoDecoder d;assert(d.setup(VIDEO_FORMAT_AV1_MAIN8,3840,2160,60,nullptr,0)==0);
+  assert(creates==1 && captured.max_sample_size==4*1024*1024);
+ }
+ reset();
+ {
+  Switch2VideoDecoder d;assert(d.setup(VIDEO_FORMAT_H264,1920,1080,60,nullptr,0)==0);
+  auto u=unit();assert(d.submit_decode_unit(&u)==DR_OK && creates==1 && captured.max_sample_size==4*1024*1024);
  }
  reset();
  {
