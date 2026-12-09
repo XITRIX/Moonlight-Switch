@@ -20,6 +20,9 @@ constexpr uint64_t kSubmitNs = 50000000; // Allow a large 4K IDR to traverse all
 constexpr unsigned kOversizeStreak = 3;
 constexpr uint64_t kIdrRetryMs     = 500;
 constexpr uint64_t kIdrRetryMaxMs  = 8000;
+// Pitch-linear AV1 below 2160p fails its first frame with 0xfa66f when the
+// input limit is 4 MiB; moonlight-nx2 decodes it with 1 MiB there.
+constexpr size_t kMaxSampleAv1 = 1024 * 1024;
 bool timedOut(Result rc) { return R_VALUE(rc) == KERNELRESULT(TimedOut); }
 }
 
@@ -140,7 +143,11 @@ bool Switch2VideoDecoder::openHardware(const std::vector<uint8_t>& config)
     const uint32_t budgetRate = uint32_t(
         std::min<uint64_t>(VIDEO_DECODER_MAX_FRAME_RATE, VIDEO_DECODER_PIXEL_RATE / (uint64_t(m_width) * m_height)));
     options.frame_rate        = std::min(uint32_t(m_fps), budgetRate);
-    options.max_sample_size   = kMaxSample;
+    // libounce defaults AV1 to block-linear, which only a CPU copy can read.
+    // AV1 decodes to pitch-linear on the console too (1080p120, 1440p120 and
+    // 4K60 measured), so every codec hands out frames the renderer reads in place.
+    options.tiling            = ViddecTilingMode_PitchLinear;
+    options.max_sample_size   = maxSample();
     options.color_policy      = 3; // The session explicitly requests limited-range Rec.709.
     options.codec_config      = config.empty() ? nullptr : config.data();
     options.codec_config_size = config.size();
@@ -167,9 +174,30 @@ bool Switch2VideoDecoder::openHardware(const std::vector<uint8_t>& config)
     m_pool->open = true;
     m_open       = true;
     m_need_idr   = false;
+    if (m_format != VIDEO_FORMAT_H264)
+        importImages();
     brls::Logger::info("SWITCH2_HWDEC: initialized codec={} streamFPS={} registrationFPS={} (output not verified yet)",
         int(options.codec), m_fps, options.frame_rate);
     return true;
+}
+
+void Switch2VideoDecoder::importImages()
+{
+    // H.264 images are imported before the SDK registers them, so it can share
+    // the GPU mapping (Switch2DecoderTrace.cpp). AV1 stays out of that path; an
+    // AV1 probe that registered its own image memory was refused (0x280f3).
+    // Import its images once the SDK has made them instead. The pool close
+    // hook removes the imports, and the renderer copies any image left out.
+    unsigned imported = 0;
+    for (uint32_t i = 0; i < m_pool->decoder.image_count; ++i)
+    {
+        const auto& image = m_pool->decoder.images[i];
+        if (image.backing && !switch2FindImportedImage(image.backing).buffer
+            && switch2PreimportImage(image.backing, image.backing_size))
+            imported++;
+    }
+    brls::Logger::info("SWITCH2_VK_IMPORT: imported {} of {} decoder images after creation", imported,
+        m_pool->decoder.image_count);
 }
 
 void Switch2VideoDecoder::fail(const char* operation, Result rc)
@@ -211,7 +239,7 @@ bool Switch2VideoDecoder::drain(uint64_t timeout)
                 output->color_range = AVCOL_RANGE_MPEG;
                 output->colorspace  = AVCOL_SPC_BT709;
                 output->pts         = frame.timestamp_ns;
-                if (m_format == VIDEO_FORMAT_H264 && frame.planes[0] && frame.planes[1])
+                if (frame.planes[0] && frame.planes[1])
                 {
                     copied = switch2AttachNativeFrame(output, m_pool, frame);
                 }
@@ -284,7 +312,7 @@ int Switch2VideoDecoder::submit_decode_unit(PDECODE_UNIT unit)
         return m_software->submit_decode_unit(unit);
     if (!unit || unit->fullLength <= 0)
         return DR_NEED_IDR;
-    if (size_t(unit->fullLength) > kMaxSample)
+    if (size_t(unit->fullLength) > maxSample())
     {
         std::lock_guard<std::mutex> lock(m_mutex);
         return dropOversized(unit->fullLength);
@@ -377,13 +405,18 @@ int Switch2VideoDecoder::submit_decode_unit(PDECODE_UNIT unit)
     return m_need_idr ? DR_NEED_IDR : DR_OK;
 }
 
+size_t Switch2VideoDecoder::maxSample() const
+{
+    return m_format == VIDEO_FORMAT_AV1_MAIN8 && m_height < 2160 ? kMaxSampleAv1 : kMaxSample;
+}
+
 int Switch2VideoDecoder::dropOversized(int bytes)
 {
     m_skip_to_idr = true;
     if (++m_oversized == kOversizeStreak)
     {
         brls::Logger::warning("SWITCH2_HWDEC: {} units in a row above {} bytes (last {}); spacing out keyframe requests",
-            m_oversized, kMaxSample, bytes);
+            m_oversized, maxSample(), bytes);
         brls::sync([] { brls::Application::notify("streaming/oversize_keyframes"_i18n); });
     }
     return requestIdr();
