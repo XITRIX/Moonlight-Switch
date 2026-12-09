@@ -214,6 +214,8 @@
         "oversize_keyframes": "Les images clés de l'hôte sont trop grandes pour le décodeur. Réduisez le débit.",
         "show_logs": "Voir les logs",
         "terminate": "Fermer l'application",
+        "type_text": "Saisir du texte sur l'hôte",
+        "type_text_header": "Texte à envoyer à l'hôte",
         "volume": "Volume"
     },
     "tabs": {
