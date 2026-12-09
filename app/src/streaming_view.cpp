@@ -804,7 +804,7 @@ void StreamingView::handleDisconnectCombo() {
         used = false;
     } else if (buttonState && duration.count() >= options.holdTime && !used) {
         used = true;
-        terminate(false);
+        terminate(Settings::instance().quit_app_on_disconnect());
     }
 }
 

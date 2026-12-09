@@ -172,6 +172,7 @@
         "power_auto": "Auto",
         "power_battery_saver": "Battery saver",
         "power_performance": "Performance",
+        "quit_app_on_disconnect": "Quit host app on disconnect",
         "quality": "Quality (Higher settings requires CPU overclock)",
         "request_hdr": "Request HDR Video",
         "resolution": "Resolution",

@@ -172,6 +172,7 @@
         "power_auto": "Automático",
         "power_battery_saver": "Economia de bateria",
         "power_performance": "Desempenho",
+        "quit_app_on_disconnect": "Fechar o app no PC ao desconectar",
         "quality": "Qualidade",
         "request_hdr": "Request HDR Video",
         "resolution": "Resolução",

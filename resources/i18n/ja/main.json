@@ -172,6 +172,7 @@
         "power_auto": "自動",
         "power_battery_saver": "バッテリー節約",
         "power_performance": "パフォーマンス",
+        "quit_app_on_disconnect": "切断時にPCのアプリを終了する",
         "quality": "品質 (Higher settings requires CPU overclock)",
         "request_hdr": "Request HDR Video",
         "resolution": "解像度",

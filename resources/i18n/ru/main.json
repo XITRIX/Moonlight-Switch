@@ -172,6 +172,7 @@
         "power_auto": "Авто",
         "power_battery_saver": "Экономия батареи",
         "power_performance": "Производительность",
+        "quit_app_on_disconnect": "Закрывать приложение на ПК при отключении",
         "quality": "Качество (Повышенные настройки требуют разгона CPU)",
         "request_hdr": "Запрашивать HDR Видео",
         "resolution": "Разрешение",

@@ -172,6 +172,7 @@
         "power_auto": "自動",
         "power_battery_saver": "省電",
         "power_performance": "效能",
+        "quit_app_on_disconnect": "中斷連線時結束主機上的應用程式",
         "quality": "串流質量 (更高的質量需要CPU超頻)",
         "request_hdr": "Request HDR Video",
         "resolution": "解析度",
