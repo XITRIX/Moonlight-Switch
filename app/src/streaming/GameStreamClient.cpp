@@ -159,8 +159,8 @@ int connect_to_addresses_sync(const std::vector<std::string>& addresses,
             return GS_OK;
         }
 
-        // Another address failing must not hide a changed certificate
-        if (result == GS_CERT_MISMATCH) {
+        // Another address failing must not hide a certificate error
+        if (result == GS_CERT_MISMATCH || result == GS_CERT_UNCHECKED) {
             continue;
         }
 
@@ -554,9 +554,18 @@ void GameStreamClient::wake_up_host(const Host& host,
         SERVER_DATA connectedServer{};
 
         for (int attempt = 0; attempt < WAKE_POLL_ATTEMPTS; attempt++) {
-            if (connect_to_addresses_sync(host.connection_addresses(),
-                                          host.serverCert, connectedAddress,
-                                          connectedServer, error) == GS_OK) {
+            const int status = connect_to_addresses_sync(
+                host.connection_addresses(), host.serverCert, connectedAddress,
+                connectedServer, error);
+            if (status == GS_CERT_MISMATCH) {
+                brls::sync([callback] {
+                    callback(GSResult<bool>::failure("host/cert_changed"_i18n,
+                                                     GS_CERT_MISMATCH));
+                });
+                return;
+            }
+
+            if (status == GS_OK) {
                 auto& client = GameStreamClient::instance();
                 client.cache_server_data(connectedAddress, connectedServer);
                 client.m_active_addresses[host_key(host)] = connectedAddress;
@@ -660,6 +669,23 @@ static std::string pair_error(int status) {
     default:
         return gs_error();
     }
+}
+
+void GameStreamClient::check_online(const Host& host,
+                                    ServerCallback<bool>& callback) {
+    brls::async([addresses = host.connection_addresses(),
+                 serverCert = host.serverCert, callback] {
+        std::string connectedAddress;
+        std::string error;
+        SERVER_DATA server{};
+        const int status = connect_to_addresses_sync(
+            addresses, serverCert, connectedAddress, server, error);
+        const bool online = status == GS_OK || status == GS_CERT_MISMATCH;
+
+        brls::sync([callback, online] {
+            callback(GSResult<bool>::success(online));
+        });
+    });
 }
 
 void GameStreamClient::pair(const std::string& address, const std::string& pin,

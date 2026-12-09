@@ -87,15 +87,17 @@
         "submit": "完成"
     },
     "host": {
-        "cert_changed": "主機憑證已變更\n請移除此主機並重新配對",
+        "cert_changed": "主機憑證已變更\n請重新配對以繼續使用",
         "connect": "連接",
         "fetching": "收取中……",
+        "pair_again": "重新配對",
         "ready": "準備完成",
         "rename": "重新命名",
         "rename_title": "重新命名主機",
         "remove_message": "確定想要移除目前主機嗎？",
         "status": "狀態",
         "unable": "不可用",
+        "unverified": "此主機在儲存憑證之前配對，因此不會驗證其憑證\n請重新配對以解決此問題",
         "wait": "等待中……",
         "wake_up": "喚醒",
         "wake_up_error": "無法喚醒主機",

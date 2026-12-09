@@ -35,6 +35,7 @@ if [ "$run_tests" = true ]; then
     python3 scripts/test_stream_lifecycle.py
     python3 scripts/test_audio_crossfade.py
     python3 scripts/test_combo_hold.py
+    python3 scripts/test_cert_pinning.py
     python3 scripts/test_power_governor.py
     python3 extern/borealis/tests/test_activity_lifecycle.py
     python3 extern/borealis/tests/test_deletion_queue.py
