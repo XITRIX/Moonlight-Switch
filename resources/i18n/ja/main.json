@@ -182,6 +182,7 @@
         "stream_stats": "ストリーム統計",
         "stream_stats_compact": "簡易",
         "stream_stats_detailed": "詳細",
+        "touch_as_mouse": "タッチでマウスポインターを移動",
         "upscaling": "低解像度をアップスケール",
         "rcas_sharpening": "RCAS シャープ化",
         "rumble_force": "Rumble force",
@@ -214,6 +215,7 @@
         "oversize_keyframes": "ホストのキーフレームがデコーダーには大きすぎます。ビットレートを下げてください。",
         "show_logs": "ログを表示する",
         "terminate": "アプリを終了します",
+        "touch_unsupported": "このPCはタッチ入力に対応していないため、タッチでマウスを操作します",
         "volume": "音量"
     },
     "tabs": {

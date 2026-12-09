@@ -182,6 +182,7 @@
         "stream_stats": "Estatísticas da transmissão",
         "stream_stats_compact": "Compactas",
         "stream_stats_detailed": "Detalhadas",
+        "touch_as_mouse": "O toque move o ponteiro do mouse",
         "upscaling": "Melhorar resoluções baixas",
         "rcas_sharpening": "Nitidez RCAS",
         "rumble_force": "Rumble force",
@@ -214,6 +215,7 @@
         "oversize_keyframes": "Os quadros-chave do host são grandes demais para o decodificador. Reduza a taxa de bits.",
         "show_logs": "Mostrar logs",
         "terminate": "Encerrar aplicativo",
+        "touch_unsupported": "Este PC não aceita toque, então o toque move o mouse",
         "volume": "Volume"
     },
     "tabs": {

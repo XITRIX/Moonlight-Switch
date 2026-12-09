@@ -182,6 +182,7 @@
         "stream_stats": "串流统计",
         "stream_stats_compact": "简洁",
         "stream_stats_detailed": "详细",
+        "touch_as_mouse": "触摸移动鼠标指针",
         "upscaling": "将低分辨率升尺度",
         "rcas_sharpening": "RCAS 锐化",
         "rumble_force": "震动力度",
@@ -214,6 +215,7 @@
         "oversize_keyframes": "主机的关键帧对解码器来说太大。请降低码率。",
         "show_logs": "显示日志",
         "terminate": "终止应用程序",
+        "touch_unsupported": "此电脑不支持触摸输入，触摸将改为移动鼠标",
         "volume": "音量"
     },
     "tabs": {
