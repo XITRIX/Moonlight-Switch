@@ -214,6 +214,7 @@
         "oversize_keyframes": "I fotogrammi chiave dell'host sono troppo grandi per il decoder. Riduci il bitrate.",
         "show_logs": "Mostra log",
         "terminate": "Termina app",
+        "touch_unsupported": "Questo PC non accetta l'input touch, quindi il tocco muove il mouse",
         "volume": "Volume"
     },
     "tabs": {

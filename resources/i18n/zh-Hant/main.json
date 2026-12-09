@@ -214,6 +214,7 @@
         "oversize_keyframes": "主機的關鍵影格對解碼器來說太大。請降低位元率。",
         "show_logs": "顯示日誌",
         "terminate": "終止應用程式",
+        "touch_unsupported": "此電腦不支援觸控輸入，觸控將改為移動滑鼠",
         "volume": "音量"
     },
     "tabs": {

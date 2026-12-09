@@ -214,6 +214,7 @@
         "oversize_keyframes": "Die Keyframes des Hosts sind zu groß für den Decoder. Senke die Bitrate.",
         "show_logs": "Protokolle anzeigen",
         "terminate": "Programm beenden",
+        "touch_unsupported": "Dieser PC nimmt keine Toucheingabe an, Berührungen bewegen stattdessen die Maus",
         "volume": "Lautstärke"
     },
     "tabs": {
