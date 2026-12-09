@@ -62,6 +62,11 @@ class MoonlightSession {
     static void connection_started();
     static void connection_terminated(int);
     void handle_connection_terminated(int error_code);
+    void launch(ServerCallback<bool> callback);
+#ifdef __SWITCH__
+    void launch_at_display_rate(ServerCallback<bool> callback, int fps,
+                                uint64_t since_ms);
+#endif
     void follow_display_size();
     static void connection_log_message(const char* format, ...);
     static void connection_rumble(unsigned short, unsigned short,

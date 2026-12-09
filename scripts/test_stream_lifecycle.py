@@ -45,6 +45,7 @@ static std::vector<std::function<void()>> queue;
 void sync(std::function<void()> fn) {
     std::lock_guard<std::mutex> lock(queueMutex);queue.push_back(fn);
 }
+size_t delay(long,std::function<void()> fn){sync(fn);return 0;}
 void drain() {
     std::vector<std::function<void()>> pending;
     {std::lock_guard<std::mutex> lock(queueMutex);pending.swap(queue);}
@@ -55,7 +56,7 @@ struct VideoDecodeStats {};
 struct VideoRenderStats {};
 struct NVGcontext {};
 struct AVFrame {};
-struct STREAM_CONFIGURATION {};
+struct STREAM_CONFIGURATION {int fps=0,height=0;};
 struct CONNECTION_LISTENER_CALLBACKS {};
 struct DECODER_RENDERER_CALLBACKS {};
 struct AUDIO_RENDERER_CALLBACKS {};
@@ -110,7 +111,13 @@ struct Switch2VulkanContext {
 void LiStopConnection(){
     assert(std::this_thread::get_id()==mainThread);events.push_back("stop");
 }
-uint64_t LiGetMillis(){return 1000;}
+static uint64_t nowMs=1000;
+uint64_t LiGetMillis(){return nowMs;}
+enum AppletOperationMode {AppletOperationMode_Handheld,AppletOperationMode_Console};
+static AppletOperationMode operationMode=AppletOperationMode_Console;
+AppletOperationMode appletGetOperationMode(){return operationMode;}
+static uint32_t refreshHz=60;
+uint32_t switch2RefreshRate(){return refreshHz;}
 #define ML_ERROR_NO_VIDEO_TRAFFIC -100
 """
 
@@ -118,6 +125,53 @@ SCENARIOS = r"""
 void MoonlightSession::start(ServerCallback<bool> cb,bool sunshine) {
     ++starts;events.push_back("start");m_is_sunshine=sunshine;
     connection_started();cb(GSResult<bool>::success(true));
+}
+static std::vector<int> launches;
+void MoonlightSession::launch(ServerCallback<bool> cb) {
+    launches.push_back(m_config.fps);cb(GSResult<bool>::success(true));
+}
+static MoonlightSession* settle(int fps,int height,uint32_t hz,AppletOperationMode mode) {
+    auto* s=new MoonlightSession("host",1);
+    s->m_config.fps=fps;s->m_config.height=height;
+    refreshHz=hz;operationMode=mode;launches.clear();brls::drain();
+    s->launch_at_display_rate([](auto){},fps,LiGetMillis());
+    return s;
+}
+static void display_rate() {
+#ifdef __SWITCH2__
+    // Docked on a 60 Hz output with 120 set: wait for the switch, then ask for 60.
+    auto* s=settle(120,1080,60,AppletOperationMode_Console);
+    brls::drain();assert(launches.empty());
+    nowMs+=DisplayRefresh::settleMs;brls::drain();
+    assert((launches==std::vector<int>{60}));delete s;
+
+    // The display reaches 120 Hz while we wait.
+    s=settle(120,1080,60,AppletOperationMode_Console);
+    brls::drain();refreshHz=120;brls::drain();
+    assert((launches==std::vector<int>{120}));delete s;
+
+    // Above 1440p nothing asks for 120 Hz docked, so no wait.
+    s=settle(120,2160,60,AppletOperationMode_Console);
+    assert((launches==std::vector<int>{60}));delete s;
+
+    // The handheld panel at 120 Hz takes 120 fps.
+    s=settle(120,1080,120,AppletOperationMode_Handheld);
+    assert((launches==std::vector<int>{120}));delete s;
+
+    // A wait outlived by its session, a reconnect or a stop launches nothing.
+    s=settle(120,1080,60,AppletOperationMode_Console);delete s;
+    nowMs+=DisplayRefresh::settleMs;brls::drain();assert(launches.empty());
+    s=settle(120,1080,60,AppletOperationMode_Console);++s->m_generation;
+    nowMs+=DisplayRefresh::settleMs;brls::drain();assert(launches.empty());delete s;
+    s=settle(120,1080,60,AppletOperationMode_Console);s->stop(false);
+    nowMs+=DisplayRefresh::settleMs;brls::drain();assert(launches.empty());delete s;
+#else
+    // Switch 1 always shows 60 Hz.
+    auto* s=settle(120,1080,60,AppletOperationMode_Console);
+    assert((launches==std::vector<int>{60}));delete s;
+    s=settle(40,720,60,AppletOperationMode_Handheld);
+    assert((launches==std::vector<int>{40}));delete s;
+#endif
 }
 int main() {
     MoonlightSessionDecoderAndRenderProvider provider;
@@ -174,6 +228,7 @@ int main() {
     assert(events.empty()&&starts==2); // no video at all is reported, not retried
     assert(s->is_terminated()&&s->termination_error()==ML_ERROR_NO_VIDEO_TRAFFIC);
     delete s;
+    display_rate();
 }
 """
 
@@ -417,9 +472,14 @@ def main():
         "void MoonlightSession::set_suspended(",
         "void MoonlightSession::draw(",
     )
-    harness = FIXTURE + "\n#define private public\n" + header
+    harness = FIXTURE + stripped_header(ROOT / "app/src/streaming/DisplayRefresh.hpp")
+    harness += "\n#define private public\n" + header
     harness += "\n#undef private\n" + globals_
     harness += "\n".join(method(source, signature) for signature in signatures)
+    harness += "\n#ifdef __SWITCH2__\n" + method(source, "static bool wants_high_refresh(")
+    harness += "\n#endif\n" + method(source, "static int display_refresh_rate()")
+    harness += method(source, "static int asked_refresh_rate(")
+    harness += method(source, "void MoonlightSession::launch_at_display_rate(")
     harness += SCENARIOS
     input_source = (ROOT / "app/src/streaming/InputManager.cpp").read_text()
     controllers = CONTROLLERS + "\n#define private public\n"
