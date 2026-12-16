@@ -156,6 +156,8 @@
         "keys_mapping_default": "Xbox (Default)",
         "keys_mapping_new_title": "New layout",
         "keys_mapping_swap": "Switch (Swap / and /)",
+        "reported_controller_type": "Reported controller type (next stream)",
+        "reported_controller_type_auto": "Automatic (Default)",
         "keys_mapping_title": "Keys mapping layout",
         "mouse": "Mouse",
         "mouse_input": "Mouse input mode",
