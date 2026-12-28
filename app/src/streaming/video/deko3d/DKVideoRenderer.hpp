@@ -129,6 +129,7 @@ class DKVideoRenderer : public IVideoRenderer {
     bool m_color_full = false;
     bool m_dithering_enabled = false;
     bool m_upscaling_enabled = false;
+    bool m_nearest_neighbor_enabled = false;
   #ifdef SUPPORT_UPSCALING
     bool m_rcas_enabled = false;
     bool m_dithering_requested = false;

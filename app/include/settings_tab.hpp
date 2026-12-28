@@ -20,6 +20,7 @@ class SettingsTab : public brls::Box {
 
     BRLS_BIND(brls::SelectorCell, resolution, "resolution");
     BRLS_BIND(brls::SelectorCell, resolutionScale, "resolution_scale");
+    BRLS_BIND(brls::SelectorCell, scalingFilter, "scaling_filter");
     BRLS_BIND(brls::Header, imageAdjustmentsHeader, "image_adjustments_header");
     BRLS_BIND(BooleanSliderCell, dithering, "dithering");
     BRLS_BIND(brls::BooleanCell, upscaling, "upscaling");

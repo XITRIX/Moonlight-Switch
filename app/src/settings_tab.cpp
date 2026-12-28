@@ -168,6 +168,19 @@ SettingsTab::SettingsTab() {
         }
     });
 
+#if defined(PLATFORM_SWITCH) && defined(BOREALIS_USE_DEKO3D)
+    scalingFilter->init(
+        "settings/scaling_filter"_i18n,
+        {"settings/scaling_filter_bilinear"_i18n,
+         "settings/scaling_filter_nearest"_i18n},
+        (int)Settings::instance().scaling_filter(),
+        [](int value) {
+            Settings::instance().set_scaling_filter((ScalingFilter)value);
+        });
+#else
+    scalingFilter->removeFromSuperView(true);
+#endif
+
 #ifdef SUPPORT_UPSCALING
     if (!isVideoUpscalingSupported()) {
         imageAdjustmentsHeader->removeFromSuperView(true);

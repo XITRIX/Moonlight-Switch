@@ -364,6 +364,12 @@ void Settings::load() {
                 }
             }
 
+            if (json_t* scaling_filter = json_object_get(settings, "scaling_filter")) {
+                if (json_typeof(scaling_filter) == JSON_INTEGER) {
+                    set_scaling_filter((ScalingFilter)json_integer_value(scaling_filter));
+                }
+            }
+
             if (json_t* click_by_tap = json_object_get(settings, "click_by_tap")) {
                 m_click_by_tap = json_typeof(click_by_tap) == JSON_TRUE;
             }
@@ -704,6 +710,7 @@ void Settings::save()
             json_object_set_new(settings, "dithering_strength", json_integer(m_dithering_strength));
             json_object_set_new(settings, "enable_rcas", m_enable_rcas ? json_true() : json_false());
             json_object_set_new(settings, "rcas_strength", json_integer(m_rcas_strength));
+            json_object_set_new(settings, "scaling_filter", json_integer((int)m_scaling_filter));
             json_object_set_new(settings, "click_by_tap", m_click_by_tap ? json_true() : json_false());
             json_object_set_new(settings, "use_hw_decoding", m_use_hw_decoding ? json_true() : json_false());
             json_object_set_new(settings, "sops", m_sops ? json_true() : json_false());

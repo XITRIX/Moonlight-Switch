@@ -69,6 +69,10 @@ namespace
 
     static constexpr unsigned StaticCmdSize = 0x10000;
     static constexpr unsigned UpdateCmdSliceSize = 0x1000;
+    // Matches nvg::DkRenderer::SamplerType bitfield in borealis (dk_renderer.hpp).
+    // Slot 0 is linear + clamp-to-edge (no mipmaps); slot 2 is nearest + clamp-to-edge.
+    static constexpr uint32_t SamplerLinear = 0;
+    static constexpr uint32_t SamplerNearest = 1 << 1;
 #ifdef SUPPORT_UPSCALING
     static constexpr unsigned PresentCmdSliceSize = 0x8000;
     static constexpr float DefaultDitheringStrength = 3.0f;
@@ -749,8 +753,12 @@ bool DKVideoRenderer::submitUpscalingPresentPass() {
               static_cast<uint32_t>(m_screen_height)}}});
     presentCmdbuf.bindShaders(DkStageFlag_GraphicsMask,
                               {vertexShader, upscalingPassFragmentShader});
+    const uint32_t presentSampler =
+        (m_nearest_neighbor_enabled && !m_upscaling_enabled && !m_rcas_enabled)
+            ? SamplerNearest
+            : SamplerLinear;
     presentCmdbuf.bindTextures(DkStage_Fragment, 0,
-                               dkMakeTextureHandle(finalTextureId, 0));
+                               dkMakeTextureHandle(finalTextureId, presentSampler));
     presentCmdbuf.bindUniformBuffer(DkStage_Fragment, 0,
                                     ditheringUniformBuffer.getGpuAddr(),
                                     ditheringUniformBuffer.getSize());
@@ -785,6 +793,8 @@ void DKVideoRenderer::recordStaticCommands(AVFrame* frame) {
     bool useDithering = requestedDithering;
     bool useUpscaling = requestedUpscaling;
     bool useRcas = requestedRcas;
+    const bool useNearestNeighbor =
+        Settings::instance().scaling_filter() == SCALING_FILTER_NEAREST;
 #ifdef SUPPORT_UPSCALING
     if ((useDithering || useUpscaling || useRcas) && !ensureUpscalingResources()) {
         brls::Logger::warning("{}: Falling back to direct presentation path",
@@ -873,12 +883,14 @@ void DKVideoRenderer::recordStaticCommands(AVFrame* frame) {
     };
 
     auto drawDecodePass = [&](const Transformation& transformState) {
+        const uint32_t decodeSampler =
+            (useNearestNeighbor && !useUpscaling) ? SamplerNearest : SamplerLinear;
         cmdbuf.clearColor(0, DkColorMask_RGBA, 0.0f, 0.0f, 0.0f, 0.0f);
         bindFullscreenState(fragmentShader);
         cmdbuf.bindTextures(DkStage_Fragment, 0,
-                            dkMakeTextureHandle(lumaTextureId, 0));
+                            dkMakeTextureHandle(lumaTextureId, decodeSampler));
         cmdbuf.bindTextures(DkStage_Fragment, 1,
-                            dkMakeTextureHandle(chromaTextureId, 0));
+                            dkMakeTextureHandle(chromaTextureId, decodeSampler));
         cmdbuf.bindUniformBuffer(DkStage_Fragment, 0,
                                  transformUniformBuffer.getGpuAddr(),
                                  transformUniformBuffer.getSize());
@@ -933,6 +945,7 @@ void DKVideoRenderer::recordStaticCommands(AVFrame* frame) {
     m_color_full = colorFull;
     m_dithering_enabled = useDithering;
     m_upscaling_enabled = useUpscaling;
+    m_nearest_neighbor_enabled = useNearestNeighbor;
     m_dithering_requested = requestedDithering;
     m_upscaling_requested = requestedUpscaling;
     m_rcas_requested = requestedRcas;
@@ -971,9 +984,14 @@ void DKVideoRenderer::updateRenderState(int width, int height, AVFrame* frame) {
     const bool ditheringChanged = m_dithering_requested != requestedDithering;
     const bool upscalingChanged = m_upscaling_requested != requestedUpscaling;
     const bool rcasChanged = m_rcas_requested != requestedRcas;
+    const bool requestedNearestNeighbor =
+        Settings::instance().scaling_filter() == SCALING_FILTER_NEAREST;
+    const bool scalingFilterChanged =
+        m_nearest_neighbor_enabled != requestedNearestNeighbor;
 
     if (!frameSizeChanged && !screenSizeChanged && !colorChanged &&
-        !ditheringChanged && !upscalingChanged && !rcasChanged) {
+        !ditheringChanged && !upscalingChanged && !rcasChanged &&
+        !scalingFilterChanged) {
         return;
     }
 

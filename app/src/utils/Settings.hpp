@@ -16,6 +16,11 @@ std::string getVideoCodecName(VideoCodec codec);
 
 enum UpscalingMode : int { UPSCALING_OFF, UPSCALING_METALFX, UPSCALING_FSR1 };
 
+enum ScalingFilter : int {
+    SCALING_FILTER_BILINEAR = 0,
+    SCALING_FILTER_NEAREST = 1,
+};
+
 enum AudioBackend : int {
     SDL,
 #ifdef __SWITCH__
@@ -240,6 +245,13 @@ class Settings : public Singleton<Settings> {
             m_rcas_strength = static_cast<int>(strength * 100.0f);
         }
 
+    [[nodiscard]] ScalingFilter scaling_filter() const { return m_scaling_filter; }
+    void set_scaling_filter(ScalingFilter filter) {
+        m_scaling_filter = (filter == SCALING_FILTER_NEAREST)
+                               ? SCALING_FILTER_NEAREST
+                               : SCALING_FILTER_BILINEAR;
+    }
+
     [[nodiscard]] bool click_by_tap() const { return m_click_by_tap; }
     void set_click_by_tap(bool click_by_tap) { m_click_by_tap = click_by_tap; }
 
@@ -377,6 +389,7 @@ class Settings : public Singleton<Settings> {
     int m_dithering_strength = 3;
     bool m_enable_rcas = true;
     int m_rcas_strength = 20;
+    ScalingFilter m_scaling_filter = SCALING_FILTER_BILINEAR;
     bool m_click_by_tap = false;
     int m_decoder_threads = 4;
     int m_frames_queue_size = 3;
