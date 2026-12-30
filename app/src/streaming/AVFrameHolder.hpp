@@ -50,6 +50,7 @@ public:
     void recordArrival(int64_t pts, std::chrono::steady_clock::time_point arrival);
     [[nodiscard]] FrameCounter frameCounter() const;
 
+    void dropCachedFrames();
     void cleanup();
 
 private:
@@ -137,6 +138,10 @@ class AVFrameHolder : public Singleton<AVFrameHolder> {
     void prepare(int streamFps, bool transferOwnership = false, size_t capacityLimit = 0)
     {
         m_frame_queue.configure(Settings::instance().frames_queue_size(), streamFps, transferOwnership, capacityLimit);
+    }
+
+    void dropCachedFrames() {
+        m_frame_queue.dropCachedFrames();
     }
 
     void cleanup() {

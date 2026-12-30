@@ -511,6 +511,20 @@ void AVFrameQueue::countPresentedLocked(const AVFrame* frame, std::chrono::stead
     }
 }
 
+void AVFrameQueue::dropCachedFrames() {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    recycleFrame(freeQueue, bufferFrame);
+    while (!queue.empty()) {
+        AVFrame* item = queue.front();
+        queue.pop();
+        recycleFrame(freeQueue, item);
+    }
+    resetArrivalRateEstimatorLocked();
+    startupBuffering = true;
+    playoutResyncNeeded = true;
+    frameCredit = 0.0;
+}
+
 void AVFrameQueue::cleanup() {
     std::lock_guard<std::mutex> lock(m_mutex);
     arrivals = {};
