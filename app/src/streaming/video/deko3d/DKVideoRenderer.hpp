@@ -27,7 +27,7 @@ class DKVideoRenderer : public IVideoRenderer {
   private:
     void checkAndInitialize(int width, int height, AVFrame* frame);
     void updateRenderState(int width, int height, AVFrame* frame);
-    void updateFrameMapping(AVFrame* frame);
+    bool updateFrameMapping(AVFrame* frame);
     void updateFrameLayouts();
     void recordStaticCommands(AVFrame* frame);
     [[nodiscard]] bool shouldUseUpscaling() const;

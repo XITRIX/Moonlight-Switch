@@ -3,6 +3,7 @@
 #define FF_API_AVPICTURE
 
 #include "DKVideoRenderer.hpp"
+#include "AVFrameHolder.hpp"
 #include "Settings.hpp"
 #include <borealis/platforms/switch/switch_platform.hpp>
 
@@ -992,15 +993,27 @@ void DKVideoRenderer::updateRenderState(int width, int height, AVFrame* frame) {
     recordStaticCommands(frame);
 }
 
-void DKVideoRenderer::updateFrameMapping(AVFrame* frame) {
+bool DKVideoRenderer::updateFrameMapping(AVFrame* frame) {
+    if (!frame || frame->format != AV_PIX_FMT_NVTEGRA || !frame->buf[0] ||
+        !frame->buf[0]->data || !frame->data[0] || !frame->data[1] ||
+        frame->data[1] < frame->data[0] || lumaTextureId < 0 ||
+        chromaTextureId < 0)
+        return false;
+
+    auto* nvFrame = reinterpret_cast<AVNVTegraFrame*>(frame->buf[0]->data);
+    if (!nvFrame->map_ref || !nvFrame->map_ref->data)
+        return false;
+
     AVNVTegraMap* map = av_nvtegra_frame_get_fbuf_map(frame);
-    if (!map || lumaTextureId < 0 || chromaTextureId < 0)
-        return;
+    if (!map)
+        return false;
 
     uint32_t handle = av_nvtegra_map_get_handle(map);
     void* cpuAddr = av_nvtegra_map_get_addr(map);
     uint32_t size = av_nvtegra_map_get_size(map);
     uint32_t chromaOffset = static_cast<uint32_t>(frame->data[1] - frame->data[0]);
+    if (!cpuAddr || size == 0 || chromaOffset >= size)
+        return false;
 
     int mappingIndex = -1;
     if (currentMappingIndex >= 0 &&
@@ -1010,7 +1023,7 @@ void DKVideoRenderer::updateFrameMapping(AVFrame* frame) {
             currentMapping.cpuAddr == cpuAddr &&
             currentMapping.size == size &&
             currentMapping.chromaOffset == chromaOffset) {
-            return;
+            return true;
         }
     }
 
@@ -1036,6 +1049,11 @@ void DKVideoRenderer::updateFrameMapping(AVFrame* frame) {
                                          DkMemBlockFlags_Image)
                                .setStorage(cpuAddr)
                                .create();
+        if (!mapping.memblock) {
+            brls::Logger::error("{}: Failed to map decoder buffer handle {}",
+                                __PRETTY_FUNCTION__, handle);
+            return false;
+        }
 
         mapping.luma.initialize(lumaMappingLayout, mapping.memblock, 0);
         mapping.chroma.initialize(chromaMappingLayout, mapping.memblock,
@@ -1062,12 +1080,14 @@ void DKVideoRenderer::updateFrameMapping(AVFrame* frame) {
     if (!updatedLuma || !updatedChroma) {
         brls::Logger::error("{}: Failed to update video descriptors",
                             __PRETTY_FUNCTION__);
-    } else {
-        vctx->invalidateImageDescriptors(updateCmdbuf);
-        currentMappingIndex = mappingIndex;
+        queue.submitCommands(updateCmdMemRing.end(updateCmdbuf));
+        return false;
     }
 
+    vctx->invalidateImageDescriptors(updateCmdbuf);
+    currentMappingIndex = mappingIndex;
     queue.submitCommands(updateCmdMemRing.end(updateCmdbuf));
+    return true;
 }
 
 void DKVideoRenderer::invalidateHardwareResources() {
@@ -1078,11 +1098,12 @@ void DKVideoRenderer::invalidateHardwareResources() {
     // frameMappings wrap decoder pool buffers keyed by their nvmap handle and
     // CPU address. After a sleep an entry can still match by handle while no
     // longer describing the memory the GPU samples, which faults the GPU
-    // (orange screen, #306). Drop them all; updateFrameMapping() rebuilds the
-    // one the next frame needs, as it does when the frame size changes.
+    // (orange screen, #306). Drop cached frames and mappings so drawing waits
+    // for a fresh post-wake frame before mapping anything again.
     queue.waitIdle();
     frameMappings.clear();
     currentMappingIndex = -1;
+    AVFrameHolder::instance().dropCachedFrames();
 }
 
 void DKVideoRenderer::releaseImageSlots() {
@@ -1135,7 +1156,9 @@ void DKVideoRenderer::draw(NVGcontext* vg, int width, int height, AVFrame* frame
     }
 
     updateRenderState(width, height, frame);
-    updateFrameMapping(frame);
+    if (!updateFrameMapping(frame)) {
+        return;
+    }
 
     if (cmdlist != 0) {
 #ifdef SUPPORT_UPSCALING

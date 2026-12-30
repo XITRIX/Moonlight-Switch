@@ -341,6 +341,7 @@ void StreamingView::onWindowFocusChanged(bool focused) {
         // before the graphics service goes away underneath the session.
         MoonlightInputManager::instance().dropInput();
     }
+    MoonlightInputManager::instance().setInputEnabled(focused && this->focused && !terminated);
     MoonlightInputManager::instance().setRumbleEnabled(focused && this->focused && !terminated);
 
 #ifdef __SWITCH2__
